@@ -746,66 +746,102 @@ let capN=0;
 function setProg(p){$('#progB').style.transform='scaleX('+p+')';$('#progP').textContent=Math.round(p*100)+'%'}
 function capture(piece,col,own,done,name){
   if(!S.spd){done();return}
-  const NS='http://www.w3.org/2000/svg',uid=++capN,mkEl=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
-  let layer=null,glow=null,defs=null;
+  const NS='http://www.w3.org/2000/svg',uid=++capN,
+    mkEl=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+  let layer=null,glow=null,front=null,defs=null,raf=0;
   try{
     const svg=svgR._container,LP=c=>map.latLngToLayerPoint([c[1],c[0]]);
     const pp=turf.coordAll(piece).map(LP),op=turf.coordAll(own).map(LP);
-    const st1=Math.max(1,Math.ceil(pp.length/3000)),st2=Math.max(1,Math.ceil(op.length/1500));
+    const st1=Math.max(1,Math.ceil(pp.length/3000)),st2=Math.max(1,Math.ceil(op.length/1800));
     const ps=pp.filter((_,i)=>i%st1===0),os=op.filter((_,i)=>i%st2===0);
     let R=1,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-    ps.forEach(a=>{let m=1e18;os.forEach(b=>{const d=(a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y);if(d<m)m=d});R=Math.max(R,Math.sqrt(m));
-      x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x);y1=Math.max(y1,a.y)});
-    R*=1.2;
-    const sg=Math.max(7,Math.min(26,R*.055)),reach0=R+sg*2.8,pad=44+Math.ceil(sg*3.5);
-    // контур території країни-нападника (у пікселях шару), з обмеженням кількості точок
+    ps.forEach(a=>{
+      let m=1e18;
+      os.forEach(b=>{const dx=a.x-b.x,dy=a.y-b.y,d=dx*dx+dy*dy;if(d<m)m=d});
+      R=Math.max(R,Math.sqrt(m));
+      x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x);y1=Math.max(y1,a.y);
+    });
+    R=Math.max(8,R*1.12);
+    const soft=Math.max(5,Math.min(18,R*.035)),reach0=R+soft*3,pad=52+Math.ceil(soft*5);
+    // Лінія фронту починається від кордонів держави-захоплювача.
     const polys=own.geometry.type==='Polygon'?[own.geometry.coordinates]:own.geometry.coordinates;
     let cnt=0;polys.forEach(pl=>pl.forEach(r=>cnt+=r.length));
-    const stride=Math.max(1,Math.ceil(cnt/5000));let d='';
-    for(const pl of polys)for(const r of pl){let last=null;
-      r.forEach((c,i)=>{if(i%stride&&i<r.length-1)return;const p=LP(c);
-        if(last&&Math.abs(p.x-last.x)+Math.abs(p.y-last.y)<1.5&&i<r.length-1)return;
-        d+=(last?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);last=p});d+='Z'}
-    const rx=x0-pad,ry=y0-pad,rw=x1-x0+2*pad,rh=y1-y0+2*pad,ma={maskUnits:'userSpaceOnUse',x:rx,y:ry,width:rw,height:rh};
-    const blur=(id,s)=>{const f=mkEl('filter',{id:id+uid,filterUnits:'userSpaceOnUse',x:rx,y:ry,width:rw,height:rh,'color-interpolation-filters':'sRGB'});f.appendChild(mkEl('feGaussianBlur',{stdDeviation:s}));return f};
-    const pa=f=>({d,fill:f,stroke:f,'stroke-width':0,'stroke-linejoin':'round','fill-rule':'evenodd'});
+    const stride=Math.max(1,Math.ceil(cnt/6500));let d='';
+    for(const pl of polys)for(const r of pl){
+      let last=null;
+      r.forEach((c,i)=>{
+        if(i%stride&&i<r.length-1)return;
+        const p=LP(c);
+        if(last&&Math.abs(p.x-last.x)+Math.abs(p.y-last.y)<1.2&&i<r.length-1)return;
+        d+=(last?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);last=p;
+      });
+      d+='Z';
+    }
+    const rx=x0-pad,ry=y0-pad,rw=Math.max(1,x1-x0+2*pad),rh=Math.max(1,y1-y0+2*pad);
+    const ma={maskUnits:'userSpaceOnUse',x:rx,y:ry,width:rw,height:rh};
+    const filter=(id,s)=>{
+      const f=mkEl('filter',{id:id+uid,filterUnits:'userSpaceOnUse',x:rx,y:ry,width:rw,height:rh,'color-interpolation-filters':'sRGB'});
+      f.appendChild(mkEl('feGaussianBlur',{stdDeviation:s}));return f;
+    };
     defs=mkEl('defs',{});
-    const m1=mkEl('mask',{id:'cm'+uid,...ma}),m2=mkEl('mask',{id:'cb'+uid,...ma});
-    const reveal=mkEl('path',{...pa('#fff'),filter:`url(#cf${uid})`});            // розмитий (м'який) край зафарбування
-    const g2=mkEl('g',{filter:`url(#cg${uid})`}),bandOut=mkEl('path',pa('#fff')),bandIn=mkEl('path',pa('#000'));
-    g2.append(bandOut,bandIn);m1.appendChild(reveal);m2.appendChild(g2);
-    defs.append(blur('cf',sg),blur('cg',sg*.9),m1,m2);svg.appendChild(defs);
-    layer=L.geoJSON(piece,{renderer:svgR,interactive:false,style:{fillColor:col,fillOpacity:.88,color:'#fff',weight:S.b?1.8:0,opacity:S.b?1:0,className:'cap'}}).addTo(map);
-    glow=L.geoJSON(piece,{renderer:svgR,interactive:false,style:{fillColor:'#fff',fillOpacity:.5,weight:0,stroke:false,className:'cap'}}).addTo(map);
-    const ge=[];
-    layer.eachLayer(p=>{const e=p.getElement();e&&e.setAttribute('mask','url(#cm'+uid+')')});
-    glow.eachLayer(p=>{const e=p.getElement();if(e){e.setAttribute('mask','url(#cb'+uid+')');e.style.opacity=0;ge.push(e)}});
-    $('#progN').textContent='Захоплення · '+name;setProg(0);$('#prog').classList.add('show');$('#hint').classList.remove('show');
-    const T=Math.max(2600,Math.min(11000,R*12))*S.spd,LEAD=550*Math.min(1,S.spd+.2);
-    let t0=performance.now()+LEAD;
+    const mask=mkEl('mask',{id:'cm'+uid,...ma});
+    const ringMask=mkEl('mask',{id:'cr'+uid,...ma});
+    const reveal=mkEl('path',{d,fill:'none',stroke:'#fff','stroke-linecap':'round','stroke-linejoin':'round','stroke-width':0,filter:`url(#cf${uid})`});
+    const ring=mkEl('g',{filter:`url(#cg${uid})`});
+    const ringOuter=mkEl('path',{d,fill:'none',stroke:'#fff','stroke-linecap':'round','stroke-linejoin':'round','stroke-width':0});
+    const ringInner=mkEl('path',{d,fill:'none',stroke:'#000','stroke-linecap':'round','stroke-linejoin':'round','stroke-width':0});
+    ring.append(ringOuter,ringInner);mask.appendChild(reveal);ringMask.appendChild(ring);
+    defs.append(filter('cf',soft),filter('cg',soft*.8),mask,ringMask);svg.appendChild(defs);
+
+    layer=L.geoJSON(piece,{renderer:svgR,interactive:false,style:{fillColor:col,fillOpacity:.9,color:'#fff',weight:S.b?1.8:0,opacity:S.b?1:0,className:'cap'}}).addTo(map);
+    glow=L.geoJSON(piece,{renderer:svgR,interactive:false,style:{fillColor:col,fillOpacity:.72,weight:0,stroke:false,className:'cap'}}).addTo(map);
+    front=L.polyline([], {renderer:svgR,interactive:false,color:'#fff',weight:2.5,opacity:0,lineCap:'round',lineJoin:'round',className:'cap'}).addTo(map);
+    const glowEls=[];
+    layer.eachLayer(p=>{const e=p.getElement();if(e)e.setAttribute('mask','url(#cm'+uid+')')});
+    glow.eachLayer(p=>{const e=p.getElement();if(e){e.setAttribute('mask','url(#cr'+uid+')');e.style.opacity=0;glowEls.push(e)}});
+    const frontPath=mkEl('path',{d,fill:'none',stroke:'#fff','stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round',opacity:0,filter:`url(#cf${uid})`});
+    svg.appendChild(frontPath);
+
+    $('#progN').textContent='Наступ · '+name;setProg(0);$('#prog').classList.add('show');$('#hint').classList.remove('show');
+    const T=Math.max(3200,Math.min(12500,R*13))*S.spd,LEAD=350*Math.min(1,S.spd+.2);
+    let t0=performance.now()+LEAD,finished=false;
     const skip=()=>{t0=-1e9},onz=()=>skip();
     window._skip=skip;map.once('zoomstart',onz);
-    (function step(now){
-      const t=Math.max(0,Math.min(1,(now-t0)/T)),
-        e=.1*t+.9*(.5-.5*Math.cos(Math.PI*t)),reach=reach0*e,w=2*reach+.01;
-      reveal.setAttribute('stroke-width',w);
-      bandOut.setAttribute('stroke-width',w+2);
-      bandIn.setAttribute('stroke-width',Math.max(0,2*(reach-(sg*3+12))));
-      const o=(.55+.25*Math.sin(now/170))*Math.min(1,t*10)*(1-Math.pow(t,5));
-      ge.forEach(g=>g.style.opacity=o);
-      setProg(t);
-      if(t<1){requestAnimationFrame(step);return}
+    const cleanup=()=>{
+      if(finished)return;finished=true;cancelAnimationFrame(raf);
       window._skip=null;map.off('zoomstart',onz);
-      // фінал: прибираємо маски, оновлюємо стан, плавно розчиняємо яскравий шар і спалах
-      layer.eachLayer(p=>{const e=p.getElement();e&&e.removeAttribute('mask')});
-      glow.eachLayer(p=>{const e=p.getElement();if(e){e.removeAttribute('mask');e.style.opacity=.6}});
-      defs.remove();
+      try{frontPath.remove();defs.remove()}catch(e){}
+    };
+    (function step(now){
+      if(finished)return;
+      const t=Math.max(0,Math.min(1,(now-t0)/T));
+      // Плавне прискорення фронту: територія за ним залишається зафарбованою.
+      const ease=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+      const reach=reach0*ease,w=2*reach+.01;
+      reveal.setAttribute('stroke-width',w);
+      ringOuter.setAttribute('stroke-width',w+soft*5+12);
+      ringInner.setAttribute('stroke-width',Math.max(0,w-soft*5-12));
+      const pulse=.72+.28*Math.sin(now/115);
+      glowEls.forEach(g=>g.style.opacity=(.22+.32*pulse)*Math.min(1,t*9)*(1-Math.pow(t,4)));
+      frontPath.setAttribute('stroke-width',2.2+1.2*pulse);
+      frontPath.setAttribute('opacity',Math.min(.95,t*8)*(1-Math.pow(t,5)));
+      setProg(t);
+      if(t<1){raf=requestAnimationFrame(step);return}
+      cleanup();
+      layer.eachLayer(p=>{const e=p.getElement();if(e)e.removeAttribute('mask')});
+      glow.eachLayer(p=>{const e=p.getElement();if(e){e.removeAttribute('mask');e.style.opacity=.42}});
       done();
       layer.eachLayer(p=>p.bringToFront());glow.eachLayer(p=>p.bringToFront());
-      requestAnimationFrame(()=>[layer,glow].forEach(l=>l.eachLayer(p=>{const e=p.getElement();if(e){e.style.transition='opacity .9s ease-out';e.style.opacity=0}})));
-      setTimeout(()=>{try{map.removeLayer(layer);map.removeLayer(glow)}catch(_){}},1000);
+      requestAnimationFrame(()=>[layer,glow].forEach(l=>l.eachLayer(p=>{
+        const e=p.getElement();if(e){e.style.transition='opacity .75s ease-out';e.style.opacity=0}
+      })));
+      setTimeout(()=>{try{map.removeLayer(layer);map.removeLayer(glow);map.removeLayer(front)}catch(e){}},850);
     })(performance.now());
-  }catch(err){console.error(err);window._skip=null;try{layer&&map.removeLayer(layer);glow&&map.removeLayer(glow);defs&&defs.remove()}catch(_){}done()}
+  }catch(err){
+    console.error(err);
+    try{window._skip=null;cancelAnimationFrame(raf);front&&map.removeLayer(front);layer&&map.removeLayer(layer);glow&&map.removeLayer(glow);defs&&defs.remove()}catch(e){}
+    done();
+  }
 }
 
 function allies(id){const o=new Set();(S.al||[]).forEach(a=>{if(a.m.includes(id))a.m.forEach(k=>{if(k!==id)o.add(k)})});return o}
