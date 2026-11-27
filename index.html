@@ -289,15 +289,9 @@ body.busy #top,body.busy #rail,body.busy #dock{opacity:.7}
 </div>
 
 <div id="pLayers" class="glass pop">
-  <h4>Шари</h4>
-  <div class="row"><span>Супутникова мапа</span><button class="tg on" id="bMap" role="switch" aria-label="Мапа"></button></div>
-  <div class="row"><span>Кордони</span><button class="tg on" id="bBord" role="switch" aria-label="Кордони"></button></div>
-  <div class="row"><span>Назви місць</span><button class="tg on" id="bLab" role="switch" aria-label="Назви"></button></div>
-  <div class="row"><span>Прапори замість кольорів</span><button class="tg" id="bFlags" role="switch" aria-label="Прапори"></button></div>
-  <div class="sep"></div>
-  <button class="mi" id="bTutorial"><svg class="i"><use href="#i-globe"/></svg><span>Навчання<small>Покрокова інструкція для новачків</small></span></button>
-  <h4>Анімація захоплення</h4>
-  <div class="seg" id="spd"><button data-v="1">Повільна</button><button data-v="0.4">Швидка</button><button data-v="0">Вимкнена</button></div>
+  <h4>Налаштування карти</h4>
+  <div class="row"><span>Кордони країн</span><button class="tg on" id="bBord" role="switch" aria-label="Кордони"></button></div>
+  <div class="row"><span>Показувати карту</span><button class="tg on" id="bMap" role="switch" aria-label="Показувати карту"></button></div>
 </div>
 <div id="pFile" class="glass pop">
   <button class="mi" id="bExp"><svg class="i"><use href="#i-down"/></svg><span>Скачати карту<small>Файл, щоб потім продовжити гру</small></span></button>
@@ -478,9 +472,9 @@ function ensureFlag(c,id){
   let defs=svg.querySelector('defs[data-flags]');
   if(!defs){defs=document.createElementNS('http://www.w3.org/2000/svg','defs');defs.setAttribute('data-flags','1');svg.insertBefore(defs,svg.firstChild)}
   const ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'pattern');
-  p.setAttribute('id',fid);p.setAttribute('patternUnits','userSpaceOnUse');p.setAttribute('width','180');p.setAttribute('height','120');
+  p.setAttribute('id',fid);p.setAttribute('patternUnits','objectBoundingBox');p.setAttribute('width','1');p.setAttribute('height','1');
   const im=document.createElementNS(ns,'image');im.setAttribute('href','https://flagcdn.com/w320/'+code+'.png');
-  im.setAttribute('width','180');im.setAttribute('height','120');im.setAttribute('preserveAspectRatio','xMidYMid slice');im.setAttribute('crossorigin','anonymous');
+  im.setAttribute('x','0');im.setAttribute('y','0');im.setAttribute('width','1');im.setAttribute('height','1');im.setAttribute('preserveAspectRatio','xMidYMid slice');im.setAttribute('crossorigin','anonymous');
   p.appendChild(im);defs.appendChild(p);flagIds.add(fid);return fid;
 }
 const stl=(c,id)=>({fillColor:S.flags?(ensureFlag(c,id)?'url(#'+ensureFlag(c,id)+')':c.col):c.col,fillOpacity:S.m?.72:.92,color:S.b?'#e2e8f0':c.col,weight:S.b?1.25:0,opacity:S.b?.9:0});
@@ -496,9 +490,9 @@ function render(){
   if(!ids.length)box.innerHTML='<div class="empty">Країн ще немає — знайди країну в пошуку або натисни 📍 зліва і клікни по мапі.</div>';
   ids.forEach(id=>{const c=S.c[id],d=document.createElement('div');d.className='card'+(id===S.sel?' sel':'')+(shown.has(id)?'':' new');
     d.style.setProperty('--c',c.col);
-    if(S.flags){const code=flagCode({...c,_id:id});if(code)d.querySelector('.sw').style.backgroundImage=`url(https://flagcdn.com/w160/${code}.png)`,d.querySelector('.sw').style.backgroundSize='cover';}
     let a=0;try{a=areaOf(c.f)}catch(e){}tot+=a;
     d.innerHTML=`<label class="sw" title="Змінити колір"><input type="color"></label><div class="nm"><b></b><small></small></div><button class="cb loc" title="Показати на мапі" aria-label="Показати на мапі"><svg class="i"><use href="#i-target"/></svg></button><button class="cb x" title="Видалити країну" aria-label="Видалити"><svg class="i"><use href="#i-x"/></svg></button>`;
+    if(S.flags){const code=flagCode({...c,_id:id});if(code){const swatch=d.querySelector('.sw');swatch.style.backgroundImage=`url(https://flagcdn.com/w320/${code}.png)`;swatch.style.backgroundSize='cover';swatch.style.backgroundPosition='center';}}
     const ci=d.querySelector('input');ci.value=toHex(c.col);
     d.querySelector('b').textContent=c.n;
     d.querySelector('small').textContent=fmtArea(a)+(allies(id).size?' · 🤝':'');
@@ -544,8 +538,7 @@ function baseVis(){
   show?(map.hasLayer(baseL)||baseL.addTo(map)):map.removeLayer(baseL)}
 const sw=(el,v)=>{el.classList.toggle('on',v);el.setAttribute('aria-checked',v)};
 function applyToggles(){
-  sw($('#bBord'),S.b);sw($('#bLab'),S.l);sw($('#bMap'),S.m);sw($('#bFlags'),S.flags);
-  [...$('#spd').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===S.spd));
+  sw($('#bBord'),S.b);sw($('#bMap'),S.m);
   const wantedLayer=S.l?'y':'s';
   const labelsChanged=sat.options.l!==wantedLayer;
   if(labelsChanged)sat.options.l=wantedLayer;
@@ -558,9 +551,6 @@ function applyToggles(){
 }
 $('#bMap').onclick=()=>{S.m=!S.m;applyToggles();render();save();toast(S.m?'Супутникову мапу увімкнено':'Мапу вимкнено — видно лише створені кордони')};
 $('#bBord').onclick=()=>{S.b=!S.b;applyToggles();render();save()};
-$('#bLab').onclick=()=>{S.l=!S.l;applyToggles();save()};
-$('#bFlags').onclick=()=>{S.flags=!S.flags;applyToggles();render();save();toast(S.flags?'Увімкнено прапори країн':'Увімкнено звичайні кольори')};
-$('#spd').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.spd=+b.dataset.v;applyToggles();save();toast(S.spd===1?'Повільна анімація — як справжній наступ':S.spd?'Швидка анімація':'Анімацію вимкнено')};
 
 // ---------- popovers ----------
 function closePops(){document.querySelectorAll('.pop.open').forEach(p=>p.classList.remove('open'));document.querySelectorAll('[data-pop].on').forEach(b=>b.classList.remove('on'))}
@@ -915,27 +905,6 @@ $('#alMk').onclick=()=>{
   snap();S.al.push({n:$('#alName').value.trim()||'Союз '+(S.al.length+1),m});
   $('#alName').value='';commit();renderAl();toast('Союз створено — ці країни більше не можуть захоплювати одна одну')};
 
-// ---------- покрокове навчання ----------
-const tutorialSteps=[
- ['Ласкаво просимо','GeoMap — пісочниця, у якій ти можеш змінювати карту світу, створювати власні держави та перемальовувати кордони.'],
- ['Додай країни','Знайди державу через пошук угорі або натисни інструмент «Додати» та клацни по її території.'],
- ['Обери державу','Натисни на картку держави в нижній панелі. Вона стане активною для наступної дії.'],
- ['Захоплюй території','Обери інструмент виділення та затисни ліву кнопку миші, обводячи потрібну ділянку. Захоплення відтворюється тією самою анімацією.'],
- ['Керуй картою','У «Вигляд» можна перемикати супутникову підкладку, кордони, підписи та режим прапорів. Союзи захищають учасників один від одного.'],
- ['Збережи результат','У меню файлів можна скачати проєкт JSON, відкрити його пізніше або експортувати карту в PNG.']
-];
-let tutorialIndex=0;
-function showTutorial(){tutorialIndex=0;drawTutorial();$('#tutorial').hidden=false;closePops()}
-function drawTutorial(){
- const st=tutorialSteps[tutorialIndex];$('#tutorialTitle').textContent=st[0];$('#tutorialText').textContent=st[1];
- $('#tutorialCount').textContent=(tutorialIndex+1)+' / '+tutorialSteps.length;
- $('#tutorialPrev').disabled=tutorialIndex===0;$('#tutorialNext').textContent=tutorialIndex===tutorialSteps.length-1?'Завершити':'Далі';
-}
-$('#bTutorial').onclick=showTutorial;
-$('#tutorialX').onclick=()=>$('#tutorial').hidden=true;
-$('#tutorial').onclick=e=>{if(e.target===$('#tutorial'))$('#tutorial').hidden=true};
-$('#tutorialPrev').onclick=()=>{if(tutorialIndex>0){tutorialIndex--;drawTutorial()}};
-$('#tutorialNext').onclick=()=>{if(tutorialIndex<tutorialSteps.length-1){tutorialIndex++;drawTutorial()}else $('#tutorial').hidden=true};
 // ---------- diagnostics ----------
 function warn(m){const w=$('#warn');w.innerHTML=m;w.style.display='block'}
 let terr=0,tok=0;
