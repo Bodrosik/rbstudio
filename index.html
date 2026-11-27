@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#0a0c16">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>GeoMap — пісочниця кордонів</title>
+<title>GeoMap — редактор карти світу</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{
-  --bg:#0a0c16;--g:rgba(15,18,33,.76);--g2:rgba(255,255,255,.055);--g3:rgba(255,255,255,.11);
-  --line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.2);
-  --tx:#f2f4fc;--mut:#9aa2c0;--ac:#7c83ff;--ac2:#b67cff;--ok:#3ddc97;--danger:#ff5c66;
-  --grad:linear-gradient(135deg,#6f7bff,#a56bff);
+  --bg:#080b13;--g:rgba(13,18,30,.88);--g2:rgba(255,255,255,.045);--g3:rgba(255,255,255,.095);
+  --line:rgba(148,163,184,.16);--line2:rgba(148,163,184,.28);
+  --tx:#f2f4fc;--mut:#9aa2c0;--ac:#5eead4;--ac2:#60a5fa;--ok:#34d399;--danger:#fb7185;
+  --grad:linear-gradient(135deg,#0d9488,#3b82f6);
   --r:16px;--sh:0 12px 36px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.07) inset;
   --dockh:92px;--ease:cubic-bezier(.2,.8,.2,1);
 }
@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #top{position:absolute;z-index:1000;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;animation:rise .6s var(--ease) backwards}
 #top>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px 0 8px}
-.logo{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;box-shadow:0 4px 14px rgba(124,131,255,.5)}
+.logo{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;box-shadow:0 4px 18px rgba(45,212,191,.28)}
 .logo .i{width:19px;height:19px;stroke:#fff}
 .brand b{font-size:15px;letter-spacing:.2px;display:block;line-height:1.1}
 .brand small{color:var(--mut);font-size:11px}
@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 .tb:hover{background:var(--g3)}
 .tb:active{transform:scale(.92)}
 .tb:disabled{opacity:.3;cursor:default}
-.tb.on{background:var(--grad);box-shadow:0 6px 18px rgba(124,131,255,.5)}
+.tb.on{background:var(--grad);box-shadow:0 6px 18px rgba(45,212,191,.28)}
 .tb.on.er{background:linear-gradient(135deg,#ff6b73,#ff4d8d);box-shadow:0 6px 18px rgba(255,92,102,.45)}
 .tb .i{width:22px;height:22px}
 .tb kbd{position:absolute;right:4px;bottom:2px;font:600 9px ui-monospace,monospace;color:var(--mut);opacity:.85}
@@ -170,6 +170,15 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #alPick i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .mrow{display:flex;gap:8px;justify-content:flex-end}
 
+
+#tutorial{position:fixed;inset:0;z-index:3200;background:rgba(3,5,12,.72);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px}
+#tutorial[hidden]{display:none}
+#tutorial .box{width:min(470px,100%);padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px}
+#tutorial .logo{margin:0 auto;width:48px;height:48px;border-radius:15px;background:var(--grad);display:grid;place-items:center}
+#tutorial h2{margin:0;font-size:21px}
+#tutorial p{margin:0;color:var(--mut);min-height:58px;line-height:1.6}
+.tutorialFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+#tutorialCount{font-size:12px;color:var(--mut)}
 /* ---------- toast ---------- */
 #toast{position:fixed;z-index:3500;left:50%;bottom:calc(var(--dockh) + 28px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:rgba(6,8,16,.92);border:1px solid var(--line2);padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s,transform .3s var(--ease);max-width:min(92%,520px);text-align:center;box-shadow:var(--sh)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -284,6 +293,9 @@ body.busy #top,body.busy #rail,body.busy #dock{opacity:.7}
   <div class="row"><span>Супутникова мапа</span><button class="tg on" id="bMap" role="switch" aria-label="Мапа"></button></div>
   <div class="row"><span>Кордони</span><button class="tg on" id="bBord" role="switch" aria-label="Кордони"></button></div>
   <div class="row"><span>Назви місць</span><button class="tg on" id="bLab" role="switch" aria-label="Назви"></button></div>
+  <div class="row"><span>Прапори замість кольорів</span><button class="tg" id="bFlags" role="switch" aria-label="Прапори"></button></div>
+  <div class="sep"></div>
+  <button class="mi" id="bTutorial"><svg class="i"><use href="#i-globe"/></svg><span>Навчання<small>Покрокова інструкція для новачків</small></span></button>
   <h4>Анімація захоплення</h4>
   <div class="seg" id="spd"><button data-v="1">Повільна</button><button data-v="0.4">Швидка</button><button data-v="0">Вимкнена</button></div>
 </div>
@@ -327,6 +339,17 @@ body.busy #top,body.busy #rail,body.busy #dock{opacity:.7}
   <div id="chips"></div>
 </div>
 
+
+
+<div id="tutorial" hidden>
+ <div class="box glass">
+  <button id="tutorialX" aria-label="Закрити" class="cb" style="align-self:flex-end"><svg class="i"><use href="#i-x"/></svg></button>
+  <div class="logo"><svg class="i"><use href="#i-globe"/></svg></div>
+  <h2 id="tutorialTitle">Навчання GeoMap</h2>
+  <p id="tutorialText"></p>
+  <div class="tutorialFoot"><span id="tutorialCount"></span><div><button class="btn" id="tutorialPrev">Назад</button> <button class="btn pri" id="tutorialNext">Далі</button></div></div>
+ </div>
+</div>
 <div id="warn"></div>
 <div id="tag"></div>
 <div id="toast"></div>
@@ -357,16 +380,27 @@ const URLS=['https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geo
 // ---------- map ----------
 const map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:18,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:110,preferCanvas:true,worldCopyJump:true}).setView([49,31],5);
 L.control.zoom({position:'topright'}).addTo(map);
-const sat=L.tileLayer('https://mt{s}.google.com/vt/lyrs={l}&x={x}&y={y}&z={z}',{subdomains:'0123',l:'y',maxZoom:20,keepBuffer:4,attribution:'Imagery © Google'}).addTo(map);
+const sat=L.tileLayer('https://mt{s}.google.com/vt/lyrs={l}&x={x}&y={y}&z={z}',{subdomains:'0123',l:'y',maxZoom:20,keepBuffer:2,updateWhenIdle:true,updateWhenZooming:false,attribution:'Imagery © Google'}).addTo(map);
 const grp=L.layerGroup().addTo(map);
 const svgR=L.svg({padding:.5});
-let baseL=null, world=null;
+svgR.addTo(map); // створюємо SVG-рендерер заздалегідь для прапорів і динамічних шарів
+let baseL=null, world=null, worldById=new Map();
 
 // ---------- state ----------
-let S={c:{},b:true,l:true,m:true,spd:1,sel:null,al:[]}; // c: id -> {n, col, f}
+let S={c:{},b:true,l:true,m:true,flags:false,spd:1,sel:null,al:[]}; // c: id -> {n, col, f}
 let undo=[],redo=[],mode='hand',busy=false,wDis=false;
 const copy=c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,{...v}]));
-const rc=()=>`hsl(${Math.floor(Math.random()*360)} ${60+Math.random()*30}% ${48+Math.random()*12}%)`;
+const PALETTE=['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#06b6d4','#f97316','#ec4899','#84cc16','#6366f1','#14b8a6','#f43f5e','#8b5cf6','#0ea5e9','#d946ef','#65a30d','#fb923c','#2563eb','#16a34a','#c026d3','#0891b2','#ca8a04','#dc2626','#7c3aed'];
+function rc(){
+  const used=new Set(Object.values(S.c||{}).map(v=>String(v.col||'').toLowerCase()));
+  const free=PALETTE.find(c=>!used.has(c.toLowerCase()));
+  if(free)return free;
+  let best=PALETTE[0],score=-1;
+  for(const c of PALETTE){const h=parseInt(c.slice(1),16),r=h>>16,g=(h>>8)&255,b=h&255;
+    const dist=Math.min(...[...used].map(u=>{if(!/^#[0-9a-f]{6}$/i.test(u))return 999;const v=parseInt(u.slice(1),16);return Math.hypot(r-(v>>16),g-((v>>8)&255),b-(v&255))}));
+    if(dist>score){score=dist;best=c}}
+  return best;
+}
 const clean=f=>{const t=turf.truncate(turf.feature(f.geometry),{precision:5});return{type:'Feature',properties:{},geometry:t.geometry}};
 const AR=new WeakMap(),BB=new WeakMap();
 const areaOf=f=>{let a=AR.get(f);if(a===undefined){try{a=turf.area(f)}catch(e){a=0}AR.set(f,a)}return a};
@@ -385,7 +419,7 @@ $('#bRedo').onclick=()=>{if(busy||!redo.length)return;undo.push(cur());restore(r
 // ---------- save / load ----------
 let st,dirty=false;
 function projectData(){const ct=map.getCenter();
-  return{app:'geomap',ver:2,saved:new Date().toISOString(),c:S.c,b:S.b,l:S.l,m:S.m,spd:S.spd,al:S.al,sel:S.sel,view:[ct.lat,ct.lng,map.getZoom()]}}
+  return{app:'geomap',ver:3,saved:new Date().toISOString(),c:S.c,b:S.b,l:S.l,m:S.m,flags:S.flags,spd:S.spd,al:S.al,sel:S.sel,view:[ct.lat,ct.lng,map.getZoom()]}}
 function updDirty(){const d=dirty&&Object.keys(S.c).length>0;$('#bExp').classList.toggle('dirty',d);$('#bFileBtn').classList.toggle('dirty',d)}
 function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(projectData()))}
   catch(e){toast('Сховище браузера переповнене — натисни «Скачати карту»')}},600)}
@@ -393,10 +427,15 @@ let sv;function saveView(){clearTimeout(sv);sv=setTimeout(()=>{try{const c=map.g
 map.on('moveend',saveView);
 function loadSaved(d){
   if(!d||typeof d.c!=='object'||d.c===null)throw new Error('bad');
-  const c={};
+  const c={},used=new Set();
   for(const k in d.c){const v=d.c[k];
-    if(v&&v.f&&v.f.geometry)c[k]={n:v.n||k,col:v.col||rc(),f:{type:'Feature',properties:{},geometry:v.f.geometry}}}
-  S.c=c;S.b=d.b!==false;S.l=d.l!==false;S.m=d.m!==false;S.spd=[0,.4,1].includes(+d.spd)?+d.spd:1;S.sel=d.sel&&c[d.sel]?d.sel:null;
+    if(v&&v.f&&v.f.geometry){
+      let col=v.col||PALETTE[Object.keys(c).length%PALETTE.length];
+      if(used.has(String(col).toLowerCase()))col=PALETTE.find(x=>!used.has(x.toLowerCase()))||PALETTE[Object.keys(c).length%PALETTE.length];
+      used.add(String(col).toLowerCase());
+      c[k]={n:v.n||k,col,f:{type:'Feature',properties:{},geometry:v.f.geometry}};
+    }}
+  S.c=c;S.b=d.b!==false;S.l=d.l!==false;S.m=d.m!==false;S.flags=d.flags===true;S.spd=[0,.4,1].includes(+d.spd)?+d.spd:1;S.sel=d.sel&&c[d.sel]?d.sel:null;
   S.al=Array.isArray(d.al)?d.al.filter(a=>a&&Array.isArray(a.m)).map(a=>({n:String(a.n||'Союз'),m:a.m.filter(i=>c[i])})).filter(a=>a.m.length>=2):[];
   return d.view||d.v}
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -424,26 +463,52 @@ $('#bClr').onclick=()=>{if(!Object.keys(S.c).length)return;if(confirm('Вида�
 
 // ---------- render ----------
 const LY={},shown=new Set();
-const stl=c=>({fillColor:c.col,fillOpacity:S.m?.55:.88,color:S.b?'#fff':c.col,weight:S.b?1.6:0,opacity:S.b?.95:0});
-const mk=(c,cls)=>L.geoJSON(c.f,{renderer:svgR,interactive:false,style:{...stl(c),className:'cty '+cls}}).addTo(grp);
+const flagIds=new Set();
+function flagCode(c){
+  const f=worldById.get(c._id);
+  const raw=f&&f.properties&&(f.properties.ISO_A2||f.properties.iso_a2);
+  return raw&&raw!=='-99'&&/^[a-z]{2}$/i.test(raw)?raw.toLowerCase():null;
+}
+function ensureFlag(c,id){
+  if(!S.flags)return null;
+  const code=flagCode({...c,_id:id});if(!code)return null;
+  const fid='flag_'+String(id).replace(/[^a-z0-9_-]/gi,'_');
+  if(flagIds.has(fid))return fid;
+  const svg=svgR._container;if(!svg)return null;
+  let defs=svg.querySelector('defs[data-flags]');
+  if(!defs){defs=document.createElementNS('http://www.w3.org/2000/svg','defs');defs.setAttribute('data-flags','1');svg.insertBefore(defs,svg.firstChild)}
+  const ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'pattern');
+  p.setAttribute('id',fid);p.setAttribute('patternUnits','userSpaceOnUse');p.setAttribute('width','180');p.setAttribute('height','120');
+  const im=document.createElementNS(ns,'image');im.setAttribute('href','https://flagcdn.com/w320/'+code+'.png');
+  im.setAttribute('width','180');im.setAttribute('height','120');im.setAttribute('preserveAspectRatio','xMidYMid slice');im.setAttribute('crossorigin','anonymous');
+  p.appendChild(im);defs.appendChild(p);flagIds.add(fid);return fid;
+}
+const stl=(c,id)=>({fillColor:S.flags?(ensureFlag(c,id)?'url(#'+ensureFlag(c,id)+')':c.col):c.col,fillOpacity:S.m?.72:.92,color:S.b?'#e2e8f0':c.col,weight:S.b?1.25:0,opacity:S.b?.9:0});
+const mk=(c,cls,id)=>L.geoJSON(c.f,{renderer:svgR,interactive:false,style:{...stl(c,id),className:'cty '+cls}}).addTo(grp);
 function render(){
   for(const id in LY)if(!S.c[id]){const l=LY[id].l;l.eachLayer(p=>{const e=p.getElement();e&&e.classList.add('out')});setTimeout(()=>grp.removeLayer(l),500);delete LY[id]}
   for(const id in S.c){const c=S.c[id],o=LY[id];
-    if(!o)LY[id]={l:mk(c,'new'),f:c.f};
-    else if(o.f!==c.f){const old=o.l;LY[id]={l:mk(c,'upd'),f:c.f};grp.removeLayer(old)}
-    else o.l.setStyle(stl(c))}
+    if(!o)LY[id]={l:mk(c,'new',id),f:c.f};
+    else if(o.f!==c.f){const old=o.l;LY[id]={l:mk(c,'upd',id),f:c.f};grp.removeLayer(old)}
+    else o.l.setStyle(stl(c,id))}
   const box=$('#chips');box.innerHTML='';
   const ids=Object.keys(S.c);let tot=0;
   if(!ids.length)box.innerHTML='<div class="empty">Країн ще немає — знайди країну в пошуку або натисни 📍 зліва і клікни по мапі.</div>';
   ids.forEach(id=>{const c=S.c[id],d=document.createElement('div');d.className='card'+(id===S.sel?' sel':'')+(shown.has(id)?'':' new');
     d.style.setProperty('--c',c.col);
+    if(S.flags){const code=flagCode({...c,_id:id});if(code)d.querySelector('.sw').style.backgroundImage=`url(https://flagcdn.com/w160/${code}.png)`,d.querySelector('.sw').style.backgroundSize='cover';}
     let a=0;try{a=areaOf(c.f)}catch(e){}tot+=a;
     d.innerHTML=`<label class="sw" title="Змінити колір"><input type="color"></label><div class="nm"><b></b><small></small></div><button class="cb loc" title="Показати на мапі" aria-label="Показати на мапі"><svg class="i"><use href="#i-target"/></svg></button><button class="cb x" title="Видалити країну" aria-label="Видалити"><svg class="i"><use href="#i-x"/></svg></button>`;
     const ci=d.querySelector('input');ci.value=toHex(c.col);
     d.querySelector('b').textContent=c.n;
     d.querySelector('small').textContent=fmtArea(a)+(allies(id).size?' · 🤝':'');
     d.querySelector('.sw').onclick=e=>e.stopPropagation();
-    ci.onchange=()=>{snap();c.col=ci.value;commit()};
+    ci.disabled=S.flags;ci.title=S.flags?'У режимі прапорів зміна кольору недоступна':'Змінити колір';
+    ci.onchange=()=>{
+      const duplicate=Object.entries(S.c).some(([other,v])=>other!==id&&String(v.col).toLowerCase()===ci.value.toLowerCase());
+      if(duplicate){ci.value=toHex(c.col);toast('У кожної країни має бути свій колір');return}
+      snap();c.col=ci.value;commit()
+    };
     d.querySelector('.loc').onclick=e=>{e.stopPropagation();fitTo(id)};
     d.querySelector('.x').onclick=e=>{e.stopPropagation();snap();delete S.c[id];if(S.sel===id)S.sel=null;commit()};
     d.onclick=()=>{S.sel=id;if(mode==='hand'||mode==='add')setMode('draw');render();save()};
@@ -474,20 +539,27 @@ function updHint(){
 function baseVis(){
   if(!baseL)return;
   baseL.setStyle({opacity:S.m?.55:.3});
-  const show=(S.m&&S.b)||(!S.m&&mode==='add');
+  // Межі країн — окремий шар: вимкнення кордонів ніколи не ховає підкладку карти.
+  const show=!!S.b;
   show?(map.hasLayer(baseL)||baseL.addTo(map)):map.removeLayer(baseL)}
 const sw=(el,v)=>{el.classList.toggle('on',v);el.setAttribute('aria-checked',v)};
 function applyToggles(){
-  sw($('#bBord'),S.b);sw($('#bLab'),S.l);sw($('#bMap'),S.m);
+  sw($('#bBord'),S.b);sw($('#bLab'),S.l);sw($('#bMap'),S.m);sw($('#bFlags'),S.flags);
   [...$('#spd').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===S.spd));
-  sat.options.l=S.l?'y':'s';
-  if(S.m){map.hasLayer(sat)?sat.redraw():sat.addTo(map)}else if(map.hasLayer(sat))map.removeLayer(sat);
+  const wantedLayer=S.l?'y':'s';
+  const labelsChanged=sat.options.l!==wantedLayer;
+  if(labelsChanged)sat.options.l=wantedLayer;
+  if(S.m){
+    if(!map.hasLayer(sat))sat.addTo(map);
+    else if(labelsChanged)sat.redraw();
+  }else if(map.hasLayer(sat))map.removeLayer(sat);
   document.body.classList.toggle('nomap',!S.m);
   baseVis();
 }
 $('#bMap').onclick=()=>{S.m=!S.m;applyToggles();render();save();toast(S.m?'Супутникову мапу увімкнено':'Мапу вимкнено — видно лише створені кордони')};
 $('#bBord').onclick=()=>{S.b=!S.b;applyToggles();render();save()};
 $('#bLab').onclick=()=>{S.l=!S.l;applyToggles();save()};
+$('#bFlags').onclick=()=>{S.flags=!S.flags;applyToggles();render();save();toast(S.flags?'Увімкнено прапори країн':'Увімкнено звичайні кольори')};
 $('#spd').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.spd=+b.dataset.v;applyToggles();save();toast(S.spd===1?'Повільна анімація — як справжній наступ':S.spd?'Швидка анімація':'Анімацію вимкнено')};
 
 // ---------- popovers ----------
@@ -501,8 +573,8 @@ const nm=f=>{const p=f.properties||{};return p.NAME_UK||p.NAME_EN||p.NAME||p.nam
 async function loadWorld(){
   for(const u of URLS){try{const r=await fetch(u);if(r.ok){world=await r.json();break}}catch(e){}}
   if(!world){warn('<b>Не вдалося завантажити кордони країн.</b><br>Перевір інтернет і відкрий файл geomap.html напряму в браузері (не в прев’ю чату). Потім онови сторінку.');return}
-  world.features.forEach(f=>{const p=f.properties||{};f._n=nm(f);f._id=p.ADM0_A3||f.id||f._n;f._b=turf.bbox(f);f._q=f._n.toLowerCase()});
-  baseL=L.geoJSON(world,{interactive:false,smoothFactor:2,style:{fill:false,color:'#fff',weight:.8,opacity:.55}});
+  worldById=new Map();world.features.forEach(f=>{const p=f.properties||{};f._n=nm(f);f._id=p.ADM0_A3||f.id||f._n;f._b=turf.bbox(f);f._q=f._n.toLowerCase();worldById.set(f._id,f)});
+  baseL=L.geoJSON(world,{renderer:L.canvas({padding:.25}),interactive:false,smoothFactor:2,style:{fill:false,color:'#94a3b8',weight:.75,opacity:.55}});
   applyToggles();
 }
 function addCountry(f,fit){
@@ -801,7 +873,7 @@ async function exportPng(){
   const vis=f=>!cull||!(f._b[2]<vb.getWest()||f._b[0]>vb.getEast()||f._b[3]<vb.getSouth()||f._b[1]>vb.getNorth());
   if(hasSat)ok.forEach(t=>x.drawImage(t.im,t.px,t.py,ts+.6,ts+.6));
   else if(world&&S.m){x.fillStyle='#2b3344';world.features.forEach(f=>{if(vis(f)){path(f.geometry);x.fill('evenodd')}})}
-  if(S.b&&world&&S.m){x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=.8;world.features.forEach(f=>{if(vis(f)){path(f.geometry);x.stroke()}})}
+  if(S.b&&world){x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=.8;world.features.forEach(f=>{if(vis(f)){path(f.geometry);x.stroke()}})}
   for(const id in S.c){const c=S.c[id];path(c.f.geometry);
     x.globalAlpha=S.m?.55:.88;x.fillStyle=c.col;x.fill('evenodd');x.globalAlpha=1;
     if(S.b){x.strokeStyle='#fff';x.lineWidth=1.6;x.stroke()}}
@@ -843,6 +915,27 @@ $('#alMk').onclick=()=>{
   snap();S.al.push({n:$('#alName').value.trim()||'Союз '+(S.al.length+1),m});
   $('#alName').value='';commit();renderAl();toast('Союз створено — ці країни більше не можуть захоплювати одна одну')};
 
+// ---------- покрокове навчання ----------
+const tutorialSteps=[
+ ['Ласкаво просимо','GeoMap — пісочниця, у якій ти можеш змінювати карту світу, створювати власні держави та перемальовувати кордони.'],
+ ['Додай країни','Знайди державу через пошук угорі або натисни інструмент «Додати» та клацни по її території.'],
+ ['Обери державу','Натисни на картку держави в нижній панелі. Вона стане активною для наступної дії.'],
+ ['Захоплюй території','Обери інструмент виділення та затисни ліву кнопку миші, обводячи потрібну ділянку. Захоплення відтворюється тією самою анімацією.'],
+ ['Керуй картою','У «Вигляд» можна перемикати супутникову підкладку, кордони, підписи та режим прапорів. Союзи захищають учасників один від одного.'],
+ ['Збережи результат','У меню файлів можна скачати проєкт JSON, відкрити його пізніше або експортувати карту в PNG.']
+];
+let tutorialIndex=0;
+function showTutorial(){tutorialIndex=0;drawTutorial();$('#tutorial').hidden=false;closePops()}
+function drawTutorial(){
+ const st=tutorialSteps[tutorialIndex];$('#tutorialTitle').textContent=st[0];$('#tutorialText').textContent=st[1];
+ $('#tutorialCount').textContent=(tutorialIndex+1)+' / '+tutorialSteps.length;
+ $('#tutorialPrev').disabled=tutorialIndex===0;$('#tutorialNext').textContent=tutorialIndex===tutorialSteps.length-1?'Завершити':'Далі';
+}
+$('#bTutorial').onclick=showTutorial;
+$('#tutorialX').onclick=()=>$('#tutorial').hidden=true;
+$('#tutorial').onclick=e=>{if(e.target===$('#tutorial'))$('#tutorial').hidden=true};
+$('#tutorialPrev').onclick=()=>{if(tutorialIndex>0){tutorialIndex--;drawTutorial()}};
+$('#tutorialNext').onclick=()=>{if(tutorialIndex<tutorialSteps.length-1){tutorialIndex++;drawTutorial()}else $('#tutorial').hidden=true};
 // ---------- diagnostics ----------
 function warn(m){const w=$('#warn');w.innerHTML=m;w.style.display='block'}
 let terr=0,tok=0;
