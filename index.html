@@ -1,250 +1,548 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="uk">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>#ByBodrosikScript — Туторы</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>GeoMap — пісочниця кордонів</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-  body {
-    background: radial-gradient(circle at top left, #101014, #0a0a0c);
-    font-family: "Poppins", sans-serif;
-    color: #fff;
-    margin: 0;
-    padding: 40px;
-    overflow-x: hidden;
-  }
+:root{--bg:#0f1220;--panel:rgba(15,18,32,.88);--line:rgba(255,255,255,.14);--tx:#eef0f8;--mut:#9aa1bd;--ac:#5b6cff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0d18;color:var(--tx);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#map{position:absolute;inset:0;background:#0b0d18}
+#map.add{cursor:crosshair}#map.draw{cursor:crosshair}
+.bar{position:absolute;z-index:1000;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;gap:6px;align-items:center}
+#top{top:10px;left:10px;right:10px;flex-wrap:wrap}
+#bot{bottom:12px;left:50%;transform:translateX(-50%);width:min(980px,calc(100% - 20px));flex-direction:column;align-items:stretch;gap:8px}
+#tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,select,input[type=text]{font:inherit;color:var(--tx);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.14)}
+button.on{background:var(--ac);border-color:var(--ac)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+input[type=text]{cursor:text;width:190px}
+.brand{font-weight:700;letter-spacing:.2px;margin:0 6px 0 4px}
+.sp{flex:1}
+#chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;min-height:40px}
+.chip{display:flex;align-items:center;gap:7px;padding:5px 6px 5px 8px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.06);white-space:nowrap;cursor:pointer}
+.chip.sel{border-color:#fff;background:rgba(255,255,255,.18)}
+.chip input{width:22px;height:22px;border:0;padding:0;background:none;cursor:pointer}
+.chip small{color:var(--mut)}
+.chip .x{padding:2px 7px;border-radius:7px;background:transparent;border:0;color:var(--mut)}
+.chip .x:hover{background:#e5484d;color:#fff}
+.empty{color:var(--mut);padding:9px 4px}
+#warn{position:absolute;z-index:2100;top:74px;left:50%;transform:translateX(-50%);background:#7a1f24;border:1px solid #ff8a8f;padding:12px 18px;border-radius:12px;max-width:min(560px,92%);display:none;text-align:center;line-height:1.45}
+#toast{position:absolute;z-index:2000;top:70px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:9px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+.leaflet-top.leaflet-right{top:62px}
+@media(max-width:700px){input[type=text]{width:130px}.brand{display:none}#top{top:6px}}
 
-  h1 {
-    text-align: center;
-    font-size: 36px;
-    margin-bottom: 40px;
-    color: #00ffc6;
-    text-shadow: 0 0 12px #00ffc6;
-  }
-
-  .container {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 20px;
-    transition: opacity 0.3s ease;
-  }
-
-  .folder {
-    background: #1a1a1d;
-    border-radius: 14px;
-    padding: 20px;
-    cursor: pointer;
-    box-shadow: 0 0 15px #000;
-    transition: transform 0.2s, box-shadow 0.2s;
-  }
-
-  .folder:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 0 20px #00ffc6;
-  }
-
-  .folder-title {
-    font-weight: 600;
-    font-size: 18px;
-    color: #00ffc6;
-  }
-
-  /* === Повноекранне вікно === */
-  .fullview {
-    position: fixed;
-    inset: 0;
-    background: #0b0b0d;
-    padding: 40px;
-    overflow-y: auto;
-    display: none;
-    flex-direction: column;
-    justify-content: flex-start;
-    animation: fadeIn 0.3s ease;
-    z-index: 100;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .fullview h2 {
-    color: #00ffc6;
-    font-size: 28px;
-    margin-bottom: 15px;
-  }
-
-  .fullview pre {
-    background: #000;
-    color: #00ffc6;
-    padding: 12px;
-    border-radius: 10px;
-    overflow-x: auto;
-  }
-
-  .back-btn {
-    background: #00ffc6;
-    color: #000;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    margin-bottom: 20px;
-    align-self: flex-start;
-  }
-
-  .back-btn:hover {
-    background: #00a382;
-  }
-
-  .copy-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #151517;
-    border-radius: 8px;
-    padding: 10px;
-    margin-top: 15px;
-  }
-
-  .copy-text {
-    color: #ccc;
-    font-size: 14px;
-  }
-
-  .copy-btn {
-    background: #00ffc6;
-    border: none;
-    color: #000;
-    padding: 5px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-    transition: 0.2s;
-  }
-
-  .copy-btn:hover {
-    background: #00a382;
-  }
-
-  .footer {
-    text-align: center;
-    margin-top: 60px;
-    font-size: 14px;
-    color: #777;
-  }
-
-  .logo {
-    color: #00ffc6;
-    font-weight: 700;
-  }
+/* --- animations --- */
+button{transition:background .2s,transform .12s,border-color .2s}
+button:active{transform:scale(.95)}
+#top{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards}
+#bot{animation:riseb .6s .1s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes rise{from{opacity:0;transform:translateY(-18px)}}
+@keyframes riseb{from{opacity:0;transform:translate(-50%,26px)}}
+.chip{transition:background .2s,border-color .2s}
+.chip.new{animation:pop .4s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+#toast{transform:translate(-50%,-10px);transition:opacity .25s,transform .25s}
+#toast.show{transform:translate(-50%,0)}
+#tag{position:fixed;left:0;top:0;z-index:1500;pointer-events:none;background:#000b;border:1px solid var(--line);padding:5px 10px;border-radius:8px;opacity:0;transition:opacity .15s;white-space:nowrap}
+path.cty{transition:fill .45s,fill-opacity .45s,stroke .45s,stroke-opacity .45s,stroke-width .45s}
+path.cty.new{animation:cfade .7s ease-out backwards}
+path.cty.upd{animation:cupd .8s ease-out backwards}
+path.cty.out{fill-opacity:0;stroke-opacity:0}
+@keyframes cfade{from{fill-opacity:0;stroke-opacity:0}}
+@keyframes cupd{from{fill-opacity:.8;stroke-width:4px}}
+/* selection look */
+path.sel{filter:drop-shadow(0 0 5px rgba(255,255,255,.75));animation:ants .7s linear infinite}
+path.sel.hov{animation:hovin .25s ease-out backwards,ants .9s linear infinite}
+path.sel.fade{animation:none;opacity:0;transition:opacity .5s,fill-opacity .5s}
+path.dot{filter:drop-shadow(0 0 6px #fff)}
+@keyframes ants{to{stroke-dashoffset:-14}}
+@keyframes hovin{from{fill-opacity:0;stroke-opacity:0}}
+@media (prefers-reduced-motion:reduce){*,path{animation:none!important;transition:none!important}}
+.capring{fill:none;stroke:#fff;filter:drop-shadow(0 0 8px #fff);pointer-events:none}
+body.busy #top,body.busy #bot{pointer-events:none}
+#bExp{background:var(--ac);border-color:var(--ac);font-weight:600;position:relative}
+#bExp:hover{background:#7280ff}
+#bExp.dirty::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ffb020;box-shadow:0 0 0 2px #0f1220}
+#bUndo,#bRedo{font-weight:600;padding:8px 16px}
+body.nomap #map{background:#101626}
+#toast{z-index:3500}
+#al{position:fixed;inset:0;z-index:3000;background:#0009;display:flex;align-items:center;justify-content:center}
+#al[hidden]{display:none}
+#al .box{background:#12162a;border:1px solid var(--line);border-radius:16px;padding:18px;width:min(520px,92vw);max-height:84vh;overflow:auto;display:flex;flex-direction:column;gap:12px;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+#al h3{margin:0}
+#al .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+#al small{color:var(--mut)}
+#alPick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#alPick label{display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+#alPick i{width:12px;height:12px;border-radius:50%;display:inline-block}
+/* --- phone / touch --- */
+html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#map{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bar{-webkit-user-select:none;user-select:none}
+#chips{-webkit-overflow-scrolling:touch}
+#more{display:contents}
+#bMenu{display:none}
+.m{display:none}
+#al .box{max-height:84vh;max-height:84dvh}
+@media(max-width:760px){
+  #top{top:max(8px,env(safe-area-inset-top));left:8px;right:8px;flex-wrap:nowrap}
+  .brand,.d{display:none}.m{display:inline}
+  #bMenu{display:block;margin-left:auto}
+  #more{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;flex-wrap:wrap;gap:8px;padding:10px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;max-height:70vh;max-height:70dvh;overflow:auto}
+  #top.open #more{display:flex}
+  #more .sp{display:none}
+  #more input[type=text]{width:100%}
+  #more button{flex:1 1 calc(50% - 8px)}
+  #bot{bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px)}
+  .leaflet-top.leaflet-right{top:64px}
+  #tag{display:none}
+  #toast{top:72px}
+}
+@media(max-width:480px){.tx{display:none}#bUndo,#bRedo{padding:8px 14px}}
+@media(pointer:coarse){
+  button{min-height:44px}
+  input[type=text]{font-size:16px;min-height:44px}
+  .chip{padding:7px 8px}.chip input{width:30px;height:30px}.chip .x{padding:6px 11px;font-size:16px}
+  .leaflet-control-zoom{display:none}
+  #alPick label{padding:10px 12px}
+}
 </style>
 </head>
 <body>
-
-<h1>#ByBodrosikScript — Туторы</h1>
-<div class="container" id="folderContainer"></div>
-
-<!-- Повноекранне вікно -->
-<div class="fullview" id="fullView">
-  <button class="back-btn" id="backBtn">← Назад</button>
-  <div id="fullContent"></div>
+<div id="map"></div>
+<div id="top" class="bar">
+  <span class="brand">GeoMap</span>
+  <button id="bAdd"><span class="d">＋ Додати країну</span><span class="m">＋ Країна</span></button>
+  <button id="bMap" class="on" title="Вимкни, щоб бачити лише створені тобою кордони">🗺<span class="tx"> Мапа</span></button>
+  <button id="bMenu" aria-label="Меню">☰</button>
+  <div id="more">
+    <input id="search" type="text" list="dl" placeholder="Пошук країни…" aria-label="Пошук країни">
+    <datalist id="dl"></datalist>
+    <button id="bBord" class="on">Кордони</button>
+    <button id="bLab" class="on">Назви</button>
+    <span class="sp"></span>
+    <button id="bAl" title="Союзи між країнами">🤝 Союзи</button>
+    <button id="bExp" title="Зберегти карту у файл, щоб потім відкрити і продовжити гру">⬇ Скачати карту</button>
+    <button id="bPng" title="Лише картинка — відкрити її знову не можна">🖼 Фото</button>
+    <button id="bImp" title="Відкрити збережену карту (або перетягни файл на сторінку)">📂 Відкрити карту</button>
+    <button id="bClr">Очистити</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
 </div>
-
-<div class="footer">
-  <span class="logo">#ByBodrosikScript</span> © 2025
+<div id="bot" class="bar">
+  <div id="chips"></div>
+  <div id="tools">
+    <button id="tHand" class="on">✋<span class="tx"> Рука</span></button>
+    <button id="tDraw">⬚<span class="tx"> Виділити</span></button>
+    <button id="tErase">🧽<span class="tx"> Стерти</span></button>
+    <span class="sp"></span>
+    <button id="bUndo" disabled title="Крок назад (Ctrl+Z)" aria-label="Назад">←<span class="tx"> Назад</span></button>
+    <button id="bRedo" disabled title="Крок вперед (Ctrl+Y)" aria-label="Вперед"><span class="tx">Вперед </span>→</button>
+  </div>
 </div>
+<div id="warn"></div>
+<div id="tag"></div>
+<div id="al" hidden><div class="box">
+  <h3>Союзи</h3>
+  <div>Країни в одному союзі не можуть захоплювати території одна одної.</div>
+  <div id="alList"></div>
+  <div class="new"><b>Новий союз</b>
+    <input type="text" id="alName" placeholder="Назва союзу" style="width:100%">
+    <div id="alPick"></div>
+    <button id="alMk">Створити союз</button></div>
+  <button id="alX">Закрити</button>
+</div></div>
+<div id="toast"></div>
+<script>addEventListener('error',function(e){var w=document.getElementById('warn');if(!w)return;w.style.display='block';w.innerHTML='<b>Помилка запуску:</b> '+(e.message||'невідома')+'<br>Онови сторінку (Ctrl+F5) і відкрий файл напряму в браузері з інтернетом.'})</script>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
 <script>
-const container = document.getElementById("folderContainer");
-const fullView = document.getElementById("fullView");
-const fullContent = document.getElementById("fullContent");
-const backBtn = document.getElementById("backBtn");
+const $=s=>document.querySelector(s), KEY='geomap-v1';
+const URLS=['https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson',
+ 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson',
+ 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson',
+ 'https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json',
+ 'https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json'];
 
-for (let i = 1; i <= 60; i++) {
-  const folder = document.createElement("div");
-  folder.className = "folder";
+// ---------- map ----------
+const map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:18,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:110,preferCanvas:true,worldCopyJump:true}).setView([49,31],5);
+L.control.zoom({position:'topright'}).addTo(map);
+const sat=L.tileLayer('https://mt{s}.google.com/vt/lyrs={l}&x={x}&y={y}&z={z}',{subdomains:'0123',l:'y',maxZoom:20,attribution:'Imagery © Google'}).addTo(map);
+const grp=L.layerGroup().addTo(map);
+const svgR=L.svg({padding:.5});
+let baseL=null, world=null;
 
-  const title = document.createElement("div");
-  title.className = "folder-title";
-  title.textContent = i === 1 ? `📁 Смена дня и ночи` : `📁 Папка ${i} (пусто)`;
+// ---------- state ----------
+let S={c:{},b:true,l:true,m:true,sel:null,al:[]}; // c: id -> {n, col, f}
+let undo=[],redo=[],mode='hand',busy=false;
+const copy=c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,{...v}]));
+const rc=()=>`hsl(${Math.floor(Math.random()*360)} ${60+Math.random()*30}% ${48+Math.random()*12}%)`;
+const clean=f=>{const t=turf.truncate(turf.feature(f.geometry),{precision:5});return{type:'Feature',properties:{},geometry:t.geometry}};
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
 
-  folder.appendChild(title);
-  container.appendChild(folder);
+const cur=()=>({c:copy(S.c),sel:S.sel,al:JSON.parse(JSON.stringify(S.al))});
+function snap(){undo.push(cur());if(undo.length>30)undo.shift();redo=[]}
+function cleanAl(){S.al=(S.al||[]).map(a=>({n:a.n,m:a.m.filter(i=>S.c[i])})).filter(a=>a.m.length>=2)}
+function commit(){cleanAl();dirty=true;updDirty();render();save()}
+function restore(p){S.c=copy(p.c);S.sel=p.sel;S.al=JSON.parse(JSON.stringify(p.al||[]));commit()}
+$('#bUndo').onclick=()=>{if(busy||!undo.length)return;redo.push(cur());restore(undo.pop())};
+$('#bRedo').onclick=()=>{if(busy||!redo.length)return;undo.push(cur());restore(redo.pop())};
 
-  folder.addEventListener("click", () => {
-    container.style.opacity = "0";
-    setTimeout(() => {
-      container.style.display = "none";
-      fullView.style.display = "flex";
-      fullContent.innerHTML =
-        i === 1
-          ? `
-          <h2>Смена дня и ночи 🌞🌙</h2>
-          <p>Этот скрипт создаёт плавный переход между днём и ночью в Lighting.</p>
-          <pre>
-local Lighting = game:GetService("Lighting")
+// ---------- save / load ----------
+let st,dirty=false;
+function projectData(){const ct=map.getCenter();
+  return{app:'geomap',ver:2,saved:new Date().toISOString(),c:S.c,b:S.b,l:S.l,m:S.m,al:S.al,sel:S.sel,view:[ct.lat,ct.lng,map.getZoom()]}}
+function updDirty(){$('#bExp').classList.toggle('dirty',dirty&&Object.keys(S.c).length>0)}
+function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(projectData()))}
+  catch(e){toast('Сховище браузера переповнене — натисни «Скачати карту»')}},300)}
+map.on('moveend',save);
+function loadSaved(d){
+  if(!d||typeof d.c!=='object'||d.c===null)throw new Error('bad');
+  const c={};
+  for(const k in d.c){const v=d.c[k];
+    if(v&&v.f&&v.f.geometry)c[k]={n:v.n||k,col:v.col||rc(),f:{type:'Feature',properties:{},geometry:v.f.geometry}}}
+  S.c=c;S.b=d.b!==false;S.l=d.l!==false;S.m=d.m!==false;S.sel=d.sel&&c[d.sel]?d.sel:null;
+  S.al=Array.isArray(d.al)?d.al.filter(a=>a&&Array.isArray(a.m)).map(a=>({n:String(a.n||'Союз'),m:a.m.filter(i=>c[i])})).filter(a=>a.m.length>=2):[];
+  return d.view||d.v}
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(d){const v=loadSaved(d);if(v)map.setView([v[0],v[1]],v[2],{animate:false})}}catch(e){}
 
-local dayTime = 14 
-local nightTime = 0 
-local holdDuration = 5 
-local transitionDuration = 30 
-local transitionSteps = 60 
+function downloadProject(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(projectData())],{type:'application/json'}));
+  a.download='geomap-'+new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')+'.geomap.json';a.click();
+  dirty=false;updDirty();toast('Карту збережено у файл. Відкрий її кнопкою «Відкрити карту» і продовжуй');
+}
+function openText(t){
+  try{snap();const v=loadSaved(JSON.parse(t));applyToggles();commit();dirty=false;updDirty();
+    if(v)map.flyTo([v[0],v[1]],v[2],{duration:1.3});toast('Карту відкрито — можна продовжувати')}
+  catch(x){undo.pop();toast('Цей файл не схожий на збережену карту')}
+}
+$('#bExp').onclick=downloadProject;
+$('#bImp').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(openText);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.text().then(openText)});
+addEventListener('beforeunload',e=>{if(dirty&&Object.keys(S.c).length){e.preventDefault();e.returnValue=''}});
+$('#bClr').onclick=()=>{if(!Object.keys(S.c).length)return;if(confirm('Видалити всі країни з мапи?')){snap();S.c={};S.sel=null;commit()}};
 
-Lighting.ClockTime = dayTime
-task.wait(holdDuration)
+// ---------- render ----------
+const LY={},shown=new Set();
+const stl=c=>({fillColor:c.col,fillOpacity:S.m?.55:.88,color:S.b?'#fff':c.col,weight:S.b?1.6:0,opacity:S.b?.95:0});
+const mk=(c,cls)=>L.geoJSON(c.f,{renderer:svgR,interactive:false,style:{...stl(c),className:'cty '+cls}}).addTo(grp);
+function render(){
+  for(const id in LY)if(!S.c[id]){const l=LY[id].l;l.eachLayer(p=>{const e=p.getElement();e&&e.classList.add('out')});setTimeout(()=>grp.removeLayer(l),500);delete LY[id]}
+  for(const id in S.c){const c=S.c[id],o=LY[id];
+    if(!o)LY[id]={l:mk(c,'new'),f:c.f};
+    else if(o.f!==c.f){const old=o.l;LY[id]={l:mk(c,'upd'),f:c.f};grp.removeLayer(old)}
+    else o.l.setStyle(stl(c))}
+  const box=$('#chips');box.innerHTML='';
+  const ids=Object.keys(S.c);
+  if(!ids.length)box.innerHTML='<div class="empty">Країн ще немає. Натисни «Додати країну» і клікни на мапі.</div>';
+  ids.forEach(id=>{const c=S.c[id],d=document.createElement('div');d.className='chip'+(id===S.sel?' sel':'')+(shown.has(id)?'':' new');
+    let km='';try{km=Math.round(turf.area(c.f)/1e6).toLocaleString('uk')+' км²'}catch(e){}
+    d.innerHTML=`<input type="color" title="Колір"><span></span><small>${km}</small>${allies(id).size?'<small title="У союзі">🤝</small>':''}<button class="x" title="Видалити країну" aria-label="Видалити">✕</button>`;
+    const ci=d.querySelector('input');ci.value=toHex(c.col);
+    d.children[1].textContent=c.n;
+    ci.onclick=e=>e.stopPropagation();
+    ci.onchange=()=>{snap();c.col=ci.value;commit()};
+    d.querySelector('.x').onclick=e=>{e.stopPropagation();snap();delete S.c[id];if(S.sel===id)S.sel=null;commit()};
+    d.onclick=()=>{S.sel=id;if(mode==='hand'||mode==='add')setMode('draw');render();save()};
+    box.appendChild(d)});
+  shown.clear();ids.forEach(i=>shown.add(i));
+  $('#bUndo').disabled=!undo.length;$('#bRedo').disabled=!redo.length;
+}
+function toHex(col){const cv=document.createElement('canvas').getContext('2d');cv.fillStyle=col;return cv.fillStyle}
 
-while true do
-    for i = 0, transitionSteps do
-        local alpha = i / transitionSteps
-        Lighting.ClockTime = dayTime + (nightTime - dayTime) * alpha
-        task.wait(transitionDuration / transitionSteps)
-    end
-    Lighting.ClockTime = nightTime
-    task.wait(holdDuration)
+// ---------- toggles ----------
+function baseVis(){
+  if(!baseL)return;
+  baseL.setStyle({opacity:S.m?.55:.3});
+  const show=(S.m&&S.b)||(!S.m&&mode==='add');
+  show?(map.hasLayer(baseL)||baseL.addTo(map)):map.removeLayer(baseL)}
+function applyToggles(){
+  $('#bBord').classList.toggle('on',S.b);$('#bLab').classList.toggle('on',S.l);$('#bMap').classList.toggle('on',S.m);
+  sat.options.l=S.l?'y':'s';
+  if(S.m){map.hasLayer(sat)?sat.redraw():sat.addTo(map)}else if(map.hasLayer(sat))map.removeLayer(sat);
+  document.body.classList.toggle('nomap',!S.m);
+  baseVis();
+}
+$('#bMap').onclick=()=>{S.m=!S.m;applyToggles();render();save();toast(S.m?'Мапу увімкнено':'Мапу вимкнено — видно лише створені кордони')};
+$('#bBord').onclick=()=>{S.b=!S.b;applyToggles();render();save()};
+$('#bLab').onclick=()=>{S.l=!S.l;applyToggles();save()};
 
-    for i = 0, transitionSteps do
-        local alpha = i / transitionSteps
-        Lighting.ClockTime = nightTime + (dayTime - nightTime) * alpha
-        task.wait(transitionDuration / transitionSteps)
-    end
-    Lighting.ClockTime = dayTime
-    task.wait(holdDuration)
-end
-          </pre>
-          <div class="copy-item">
-            <span class="copy-text">Номер 1 — Смена дня и ночи</span>
-            <button class="copy-btn" data-copy="local Lighting = game:GetService('Lighting') ...">Скопировать</button>
-          </div>
-          `
-          : `
-          <h2>Папка ${i}</h2>
-          <p>Пусто. Добавь сюда свой тутор.</p>
-          <div class="copy-item">
-            <span class="copy-text">Номер ${i}</span>
-            <button class="copy-btn" data-copy="Пусто">Скопировать</button>
-          </div>
-          `;
-    }, 200);
-  });
+// ---------- countries data ----------
+const nm=f=>{const p=f.properties||{};return p.NAME_UK||p.NAME_EN||p.NAME||p.name||'Без назви'};
+async function loadWorld(){
+  for(const u of URLS){try{const r=await fetch(u);if(r.ok){world=await r.json();break}}catch(e){}}
+  if(!world){warn('<b>Не вдалося завантажити кордони країн.</b><br>Перевір інтернет і відкрий файл geomap.html напряму в браузері (не в прев’ю чату). Потім онови сторінку.');return}
+  const names=[];
+  world.features.forEach(f=>{const p=f.properties||{};f._n=nm(f);f._id=p.ADM0_A3||f.id||f._n;f._b=turf.bbox(f);names.push(f._n)});
+  $('#dl').innerHTML=names.sort((a,b)=>a.localeCompare(b,'uk')).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');
+  baseL=L.geoJSON(world,{interactive:false,style:{fill:false,color:'#fff',weight:.8,opacity:.55}});
+  applyToggles();
+}
+function addCountry(f,fit){
+  if(S.c[f._id]){S.sel=f._id;render();toast(f._n+' вже на мапі');return}
+  snap();S.c[f._id]={n:f._n,col:rc(),f:{type:'Feature',properties:{},geometry:f.geometry}};S.sel=f._id;hoverId=null;commit();
+  toast('Додано: '+f._n);
+  if(fit){const b=f._b;map.flyToBounds([[b[1],b[0]],[b[3],b[2]]],{maxZoom:6,duration:1.3,padding:[90,90]})}
+}
+$('#search').onchange=e=>{if(!world)return;const v=e.target.value.trim().toLowerCase();
+  const f=world.features.find(x=>x._n.toLowerCase()===v);if(f){addCountry(f,true);e.target.value=''}};
+// ---------- hover & pick ----------
+let hoverL=null,hoverId=null,raf=0;const tag=$('#tag');
+function findAt(ll){ll=ll.wrap();const pt=[ll.lng,ll.lat];
+  return world&&world.features.find(f=>pt[0]>=f._b[0]&&pt[0]<=f._b[2]&&pt[1]>=f._b[1]&&pt[1]<=f._b[3]&&turf.booleanPointInPolygon(pt,f))}
+function clearHover(){if(hoverL){map.removeLayer(hoverL);hoverL=null}hoverId=null;tag.style.opacity=0}
+map.on('mousemove',e=>{
+  if(mode!=='add'||!world)return;
+  const ev=e.originalEvent;tag.style.transform=`translate(${ev.clientX+16}px,${ev.clientY+16}px)`;
+  if(raf)return;
+  raf=requestAnimationFrame(()=>{raf=0;const f=findAt(e.latlng),id=f?f._id:null;
+    if(id===hoverId)return;hoverId=id;
+    if(hoverL){map.removeLayer(hoverL);hoverL=null}
+    if(f){hoverL=L.geoJSON(f,{renderer:svgR,interactive:false,style:{className:'sel hov',fillColor:'#fff',fillOpacity:.22,color:'#fff',weight:2,dashArray:'8 6'}}).addTo(map);
+      tag.textContent=f._n+(S.c[id]?' (вже додано)':'');tag.style.opacity=1}else tag.style.opacity=0})});
+map.on('mouseout',clearHover);
+map.on('click',e=>{
+  if(mode!=='add'||!world)return;
+  const f=findAt(e.latlng);f?addCountry(f):toast('Тут немає країни — клікни по суші');
+});
+
+// ---------- modes ----------
+function setMode(m){
+  mode=m;baseVis();if(m!=='add')clearHover();const el=map.getContainer();
+  $('#bAdd').classList.toggle('on',m==='add');
+  $('#tHand').classList.toggle('on',m==='hand');$('#tDraw').classList.toggle('on',m==='draw');$('#tErase').classList.toggle('on',m==='erase');
+  el.classList.toggle('add',m==='add');el.classList.toggle('draw',m==='draw'||m==='erase');
+  el.style.touchAction=(m==='draw'||m==='erase')?'none':'';
+  (m==='draw'||m==='erase')?map.dragging.disable():map.dragging.enable();
+  if(m==='add')toast('Клікни на країну, щоб додати її. Esc — вийти');
+  if(m==='draw')toast(S.sel?'Виділи територію для: '+S.c[S.sel].n:'Спершу обери країну в нижній панелі');
+}
+$('#bAdd').onclick=()=>setMode(mode==='add'?'hand':'add');
+$('#tHand').onclick=()=>setMode('hand');
+$('#tDraw').onclick=()=>setMode('draw');
+$('#tErase').onclick=()=>setMode('erase');
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='Escape')setMode('hand');
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#bUndo').click()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();$('#bRedo').click()}
+});
+
+// ---------- lasso (виділення) ----------
+const el=map.getContainer();let pts=[],selPoly=null,dot=null,drawing=false;
+const selStyle=()=>({renderer:svgR,interactive:false,className:'sel',fillColor:mode==='erase'?'#ff4d55':S.c[S.sel].col,fillOpacity:.32,color:'#fff',weight:2.2,dashArray:'8 6'});
+function push(e){
+  const r=el.getBoundingClientRect(),p=map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]);
+  if(pts.length&&map.latLngToContainerPoint(pts[pts.length-1]).distanceTo(map.latLngToContainerPoint(p))<3)return;
+  pts.push(p);
+  if(!selPoly){selPoly=L.polygon(pts,selStyle()).addTo(map);
+    dot=L.circleMarker(pts[0],{renderer:svgR,radius:6,color:'#fff',weight:2.5,fillColor:'#fff',fillOpacity:.9,interactive:false,className:'dot'}).addTo(map)}
+  else selPoly.setLatLngs(pts)}
+const ptr=new Set();
+function cancelDraw(){drawing=false;pts=[];if(selPoly){map.removeLayer(selPoly);selPoly=null}if(dot){map.removeLayer(dot);dot=null}}
+el.addEventListener('pointerdown',e=>{
+  ptr.add(e.pointerId);
+  if(ptr.size>1){if(drawing)cancelDraw();return}   // два пальці = масштабування, а не виділення
+  if(busy||(mode!=='draw'&&mode!=='erase'))return;
+  if(e.button!==0||e.target.closest('.leaflet-control'))return;
+  if(!S.sel){toast('Спершу обери країну в нижній панелі');return}
+  drawing=true;pts=[];try{el.setPointerCapture(e.pointerId)}catch(_){}push(e)});
+el.addEventListener('pointermove',e=>{if(drawing&&ptr.size===1)push(e)});
+el.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(drawing){drawing=false;finish()}});
+el.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);cancelDraw()});
+el.addEventListener('contextmenu',e=>{if(mode==='draw'||mode==='erase')e.preventDefault()});
+
+// ---------- меню на телефоні ----------
+$('#bMenu').onclick=e=>{e.stopPropagation();$('#top').classList.toggle('open')};
+$('#more').addEventListener('click',e=>{if(e.target.closest('button'))$('#top').classList.remove('open')});
+map.on('click',()=>$('#top').classList.remove('open'));
+
+function smooth(ring,n){for(let k=0;k<n;k++){const o=[];
+  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];
+    o.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]])}ring=o}return ring}
+function finish(){
+  const sp=selPoly,dt=dot,raw=pts;selPoly=null;dot=null;pts=[];
+  const end=ll=>{if(!sp)return;if(ll)sp.setLatLngs(ll);if(dt)map.removeLayer(dt);
+    const e=sp.getElement();e&&e.classList.add('fade');setTimeout(()=>map.removeLayer(sp),600)};
+  if(raw.length<4){end();return}
+  let shape,sm;
+  try{
+    const r=raw.map(p=>[p.lng,p.lat]);r.push(r[0]);
+    let poly=turf.polygon([r]);
+    try{poly=turf.simplify(poly,{tolerance:.3*360/(256*Math.pow(2,map.getZoom())),highQuality:false})}catch(e){}
+    let ring=poly.geometry.coordinates[0].slice(0,-1);
+    if(ring.length<3)throw 0;
+    sm=ring.map(c=>L.latLng(c[1],c[0]));
+    ring=ring.concat([ring[0]]);
+    const parts=turf.unkinkPolygon(turf.polygon([ring])).features.filter(f=>turf.area(f)>0);
+    shape=parts.reduce((a,b)=>turf.union(a,b));
+  }catch(e){end();toast('Виділення вийшло некоректним — спробуй ще раз');return}
+  end(sm);applyShape(shape,mode==='erase',raw[0]);
+}
+function landPart(shape){
+  const sb=turf.bbox(shape),parts=[];
+  for(const f of world.features){const b=f._b;
+    if(b[0]>sb[2]||b[2]<sb[0]||b[1]>sb[3]||b[3]<sb[1])continue;
+    try{const i=turf.intersect(f,shape);if(i)parts.push(i)}catch(e){}}
+  if(!parts.length)return null;
+  let u=parts[0];for(let i=1;i<parts.length;i++){try{u=turf.union(u,parts[i])}catch(e){}}
+  return u}
+
+function capture(piece,col,own,done){
+  const NS='http://www.w3.org/2000/svg',mkEl=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+  try{
+    const svg=svgR._container,LP=c=>map.latLngToLayerPoint([c[1],c[0]]);
+    const pp=turf.coordAll(piece).map(LP),op=turf.coordAll(own).map(LP);
+    const st1=Math.max(1,Math.ceil(pp.length/3000)),st2=Math.max(1,Math.ceil(op.length/1500));
+    const ps=pp.filter((_,i)=>i%st1===0),os=op.filter((_,i)=>i%st2===0);
+    let R=1,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    ps.forEach(a=>{let m=1e18;os.forEach(b=>{const d=(a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y);if(d<m)m=d});R=Math.max(R,Math.sqrt(m));
+      x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x);y1=Math.max(y1,a.y)});
+    R*=1.25;
+    // шлях території країни-нападника (у пікселях шару)
+    let d='';
+    for(const pl of (own.geometry.type==='Polygon'?[own.geometry.coordinates]:own.geometry.coordinates))
+      for(const r of pl){let last=null;
+        r.forEach((c,i)=>{const p=LP(c);if(last&&Math.abs(p.x-last.x)+Math.abs(p.y-last.y)<1.5&&i<r.length-1)return;
+          d+=(last?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);last=p});d+='Z'}
+    const pad=40,rx=x0-pad,ry=y0-pad,rw=x1-x0+2*pad,rh=y1-y0+2*pad,
+      ma={maskUnits:'userSpaceOnUse',x:rx,y:ry,width:rw,height:rh},
+      pa=(f,sk)=>({d,fill:f,stroke:sk,'stroke-width':0,'stroke-linejoin':'round','fill-rule':'evenodd'});
+    const defs=mkEl('defs',{}),m1=mkEl('mask',{id:'capmask',...ma}),m2=mkEl('mask',{id:'capband',...ma});
+    const reveal=mkEl('path',pa('#fff','#fff')),bandOut=mkEl('path',pa('#fff','#fff')),bandIn=mkEl('path',pa('#000','#000'));
+    m1.appendChild(reveal);m2.appendChild(bandOut);m2.appendChild(bandIn);defs.appendChild(m1);defs.appendChild(m2);svg.appendChild(defs);
+    const layer=L.geoJSON(piece,{renderer:svgR,interactive:false,style:{fillColor:col,fillOpacity:.88,color:'#fff',weight:S.b?1.8:0,opacity:1,className:'cap'}}).addTo(map);
+    const glow=L.geoJSON(piece,{renderer:svgR,interactive:false,style:{fillColor:'#fff',fillOpacity:.75,weight:0,stroke:false,className:'cap'}}).addTo(map);
+    const ge=[];layer.eachLayer(p=>{const e=p.getElement();e&&e.setAttribute('mask','url(#capmask)')});
+    glow.eachLayer(p=>{const e=p.getElement();if(e){e.setAttribute('mask','url(#capband)');ge.push(e)}});
+    const T=Math.max(1100,Math.min(2800,R*2.6)),t0=performance.now();
+    (function step(now){
+      const t=Math.min(1,(now-t0)/T),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,w=2*R*e+.01;
+      reveal.setAttribute('stroke-width',w);bandIn.setAttribute('stroke-width',w);bandOut.setAttribute('stroke-width',w+16);
+      ge.forEach(g=>g.style.opacity=1-t*.85);
+      if(t<1)requestAnimationFrame(step);
+      else{defs.remove();done();map.removeLayer(layer);map.removeLayer(glow)}
+    })(t0);
+  }catch(err){console.error(err);done()}
 }
 
-backBtn.addEventListener("click", () => {
-  fullView.style.display = "none";
-  container.style.display = "grid";
-  setTimeout(() => (container.style.opacity = "1"), 100);
-});
+function allies(id){const o=new Set();(S.al||[]).forEach(a=>{if(a.m.includes(id))a.m.forEach(k=>{if(k!==id)o.add(k)})});return o}
 
-// Копіювання
-document.addEventListener("click", (e) => {
-  if (e.target.classList.contains("copy-btn")) {
-    const text = e.target.getAttribute("data-copy");
-    navigator.clipboard.writeText(text);
-    e.target.textContent = "✅ Скопировано!";
-    setTimeout(() => (e.target.textContent = "Скопировать"), 1500);
+function applyShape(shape,erase){
+  const id=S.sel;if(busy||!id||!S.c[id])return;
+  const ov=(a,b)=>!(a[0]>b[2]||a[2]<b[0]||a[1]>b[3]||a[3]<b[1]);
+  let piece=shape,skipped=false;
+  if(!erase){
+    piece=landPart(shape);if(!piece){toast('Це море чи океан — захоплювати можна лише сушу');return}
+    for(const k of allies(id)){if(!piece)break;const o=S.c[k];if(!o||!ov(turf.bbox(piece),turf.bbox(o.f)))continue;
+      try{const dd=turf.difference(piece,o.f);piece=dd||null;skipped=true}catch(e){}}
+    if(!piece){toast('Це територія союзної країни — союзників захоплювати не можна');return}
   }
-});
+  const sb=turf.bbox(piece),hit=f=>ov(sb,turf.bbox(f)),al=allies(id);
+  const nc=copy(S.c);let sel=S.sel;
+  try{
+    const c=nc[id];
+    if(!erase){
+      c.f=clean(turf.union(c.f,piece));
+      for(const k in nc){if(k===id||al.has(k)||!hit(nc[k].f))continue;
+        const dd=turf.difference(nc[k].f,piece);dd?nc[k].f=clean(dd):delete nc[k]}
+    }else{
+      const dd=turf.difference(c.f,piece);
+      if(dd)c.f=clean(dd);else{delete nc[id];sel=null}
+    }
+  }catch(e){toast('Не вдалося обробити виділення — спробуй простіше');return}
+  const fin=()=>{snap();S.c=nc;S.sel=sel;commit();busy=false;document.body.classList.remove('busy')};
+  if(skipped)toast('Територію союзників пропущено');
+  busy=true;document.body.classList.add('busy');
+  erase?fin():capture(piece,S.c[id].col,S.c[id].f,fin);
+}
+
+// ---------- PNG export ----------
+async function exportPng(){
+  if(busy)return;
+  const sz=map.getSize(),w=sz.x,h=sz.y,k=Math.min(2,4096/Math.max(w,h));
+  const cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  const x=cv.getContext('2d');x.scale(k,k);
+  toast('Готую зображення…');
+  x.fillStyle=S.m?'#0b1d33':'#101626';x.fillRect(0,0,w,h);
+  const z=map.getZoom(),zt=Math.min(18,Math.round(z)),ts=256*Math.pow(2,z-zt),pb=map.getPixelBounds(),n=Math.pow(2,zt),l=S.l?'y':'s',jobs=[];
+  for(let tx=Math.floor(pb.min.x/ts);tx<=Math.floor(pb.max.x/ts);tx++)
+    for(let ty=Math.max(0,Math.floor(pb.min.y/ts));ty<=Math.min(n-1,Math.floor(pb.max.y/ts));ty++){
+      if(!S.m)continue;const wx=((tx%n)+n)%n;
+      jobs.push(new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';
+        im.onload=()=>res({im,px:tx*ts-pb.min.x,py:ty*ts-pb.min.y});im.onerror=()=>res(null);
+        im.src=`https://mt${(wx+ty)%4}.google.com/vt/lyrs=${l}&x=${wx}&y=${ty}&z=${zt}`}))}
+  const res=await Promise.all(jobs),ok=res.filter(Boolean),hasSat=ok.length>0&&ok.length>=res.length*.6;
+  const P=c=>map.latLngToContainerPoint([c[1],c[0]]);
+  const path=g=>{x.beginPath();for(const pl of (g.type==='Polygon'?[g.coordinates]:g.coordinates))for(const r of pl){r.forEach((c,i)=>{const p=P(c);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)});x.closePath()}};
+  const vb=map.getBounds(),cull=z>=4&&world;
+  const vis=f=>!cull||!(f._b[2]<vb.getWest()||f._b[0]>vb.getEast()||f._b[3]<vb.getSouth()||f._b[1]>vb.getNorth());
+  if(hasSat)ok.forEach(t=>x.drawImage(t.im,t.px,t.py,ts+.6,ts+.6));
+  else if(world&&S.m){x.fillStyle='#2b3344';world.features.forEach(f=>{if(vis(f)){path(f.geometry);x.fill('evenodd')}})}
+  if(S.b&&world&&S.m){x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=.8;world.features.forEach(f=>{if(vis(f)){path(f.geometry);x.stroke()}})}
+  for(const id in S.c){const c=S.c[id];path(c.f.geometry);
+    x.globalAlpha=S.m?.55:.88;x.fillStyle=c.col;x.fill('evenodd');x.globalAlpha=1;
+    if(S.b){x.strokeStyle='#fff';x.lineWidth=1.6;x.stroke()}}
+  if(hasSat){x.fillStyle='rgba(255,255,255,.7)';x.font='11px sans-serif';x.textAlign='right';x.fillText('Imagery © Google',w-8,h-8)}
+  try{cv.toBlob(b=>{
+    if(!b){toast('Не вдалося зберегти зображення');return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);
+    a.download='geomap-'+new Date().toISOString().slice(0,10)+'.png';a.click();
+    toast(hasSat||!S.m?'Зображення збережено':'Збережено кольорову карту без супутникових знімків (їх заблокував браузер)')},'image/png')}
+  catch(e){toast('Браузер не дозволив експорт зі знімками. Зроби скриншот або збережи проєкт')}
+}
+$('#bPng').onclick=exportPng;
+
+// ---------- alliances ----------
+const alBox=$('#al');
+const alName=i=>S.c[i]?S.c[i].n:i;
+function renderAl(){
+  const list=$('#alList');list.innerHTML='';
+  if(!S.al.length)list.innerHTML='<div class="empty">Союзів ще немає.</div>';
+  S.al.forEach((a,i)=>{const row=document.createElement('div');row.className='row';
+    const t=document.createElement('div');t.innerHTML='<b></b><br><small></small>';
+    t.children[0].textContent='🤝 '+a.n;t.children[2].textContent=a.m.map(alName).join(', ');
+    const b=document.createElement('button');b.textContent='Розірвати';
+    b.onclick=()=>{snap();S.al.splice(i,1);commit();renderAl();toast('Союз розірвано')};
+    row.append(t,b);list.appendChild(row)});
+  const P=$('#alPick');P.innerHTML='';
+  const ids=Object.keys(S.c);
+  if(ids.length<2)P.innerHTML='<div class="empty">Додай на мапу щонайменше дві країни.</div>';
+  ids.forEach(id=>{const l=document.createElement('label');l.innerHTML='<input type="checkbox"><i></i><span></span>';
+    l.children[0].value=id;l.children[1].style.background=S.c[id].col;l.children[2].textContent=S.c[id].n;P.appendChild(l)});
+}
+$('#bAl').onclick=()=>{renderAl();alBox.hidden=false};
+$('#alX').onclick=()=>{alBox.hidden=true};
+alBox.onclick=e=>{if(e.target===alBox)alBox.hidden=true};
+$('#alMk').onclick=()=>{
+  const m=[...$('#alPick').querySelectorAll('input:checked')].map(i=>i.value);
+  if(m.length<2){toast('Познач щонайменше дві країни');return}
+  snap();S.al.push({n:$('#alName').value.trim()||'Союз '+(S.al.length+1),m});
+  $('#alName').value='';commit();renderAl();toast('Союз створено — ці країни більше не можуть захоплювати одна одну')};
+
+// ---------- diagnostics ----------
+function warn(m){const w=$('#warn');w.innerHTML=m;w.style.display='block'}
+let terr=0,tok=0;
+sat.on('tileload',()=>{tok++;if(tok===1)$('#warn').dataset.t&&($('#warn').style.display='none')});
+sat.on('tileerror',()=>{terr++;if(terr>=3&&!tok){const w=$('#warn');w.dataset.t=1;
+  warn('<b>Супутникова мапа не завантажується.</b><br>Схоже, сторінку відкрито в режимі перегляду, де інтернет-ресурси заблоковано. Завантаж файл <b>geomap.html</b> на комп’ютер і відкрий його подвійним кліком у Chrome/Edge/Firefox.')}});
+if(location.protocol==='file:'||location.protocol.startsWith('http')){}
+// ---------- start ----------
+applyToggles();render();loadWorld();
 </script>
 </body>
 </html>
