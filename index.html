@@ -328,16 +328,18 @@ function warn(m){const w=$('#warn');w.innerHTML=m;w.style.display='block'}
 // ---------- map ----------
 const map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:18,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,worldCopyJump:true}).setView([49,31],5);
 L.control.zoom({position:'topright'}).addTo(map);
-map.createPane('labs');map.getPane('labs').style.zIndex=450;map.getPane('labs').style.pointerEvents='none';
+map.createPane('labs');map.getPane('labs').style.zIndex=625;map.getPane('labs').style.pointerEvents='none';
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,maxNativeZoom:17,keepBuffer:2,updateWhenIdle:true,attribution:'Imagery © Esri'});
 const street=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,keepBuffer:2,updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'});
-const labDark=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/dark_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,pane:'labs',updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'});
-const labLight=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,pane:'labs',updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'});
+// Прозорий шар підписів, який читається і поверх супутникових знімків.
+const labDark=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,keepBuffer:3,pane:'labs',updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'});
+const labLight=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,keepBuffer:3,pane:'labs',updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'});
 let curMs=null;
 function applyMapStyle(){
-  const ms=S.o.ms;document.body.classList.toggle('nomap',ms==='none');
-  if(curMs===ms)return;curMs=ms;
+  const ms=S.o.ms;
+  document.body.classList.toggle('nomap',ms==='none');
   [sat,street,labDark,labLight].forEach(l=>{if(map.hasLayer(l))map.removeLayer(l)});
+  curMs=ms;
   if(ms==='sat'||ms==='satlab')sat.addTo(map);
   if(ms==='satlab')labDark.addTo(map);
   if(ms==='street'){street.addTo(map);labLight.addTo(map)}
@@ -587,19 +589,72 @@ function drawNames(){
  if(lg.parentNode!==sv)sv.appendChild(lg);
  while(lg.firstChild)lg.removeChild(lg.firstChild);
  if(!S.o.cl)return;
+
  let n=0;
- for(const id in S.c){const c=S.c[id],gm=labelGeom(c.f);if(!gm)continue;
-  const P=gm.pts.map(p=>map.latLngToLayerPoint([p[1],p[0]]));let len=0;for(let i=1;i<P.length;i++)len+=P[i].distanceTo(P[i-1]);
-  let wm=1e9;gm.ends.forEach(e=>{wm=Math.min(wm,map.latLngToLayerPoint([e[0][1],e[0][0]]).distanceTo(map.latLngToLayerPoint([e[1][1],e[1][0]])))});
-  if(len<24||wm<9)continue;
-  const pid='lp'+(n++),path=svgEl('path',{id:pid,fill:'none',stroke:'none',d:'M'+P.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')});
-  const tx=svgEl('text',{'class':'clab','text-anchor':'middle',dy:'.35em'}),tp=svgEl('textPath',{startOffset:'50%'});
-  tp.setAttribute('href','#'+pid);tp.setAttributeNS(XL,'xlink:href','#'+pid);
-  tp.textContent=c.n.toLocaleUpperCase('uk');tx.appendChild(tp);tx.style.fontSize='100px';lg.append(path,tx);
-  let w100=0;try{w100=tx.getComputedTextLength()}catch(e){}if(!w100)w100=c.n.length*72;
+ // Резервний підпис: якщо для складної/острівної геометрії не вдалося
+ // побудувати криву, ставимо назву в гарантовано внутрішню точку країни.
+ function fallbackName(c){
+  try{
+   const pt=turf.pointOnFeature(c.f).geometry.coordinates;
+   const b=bboxOf(c.f);
+   const a=map.latLngToLayerPoint([b[3],b[0]]);
+   const z=map.latLngToLayerPoint([b[1],b[2]]);
+   const w=Math.abs(z.x-a.x),h=Math.abs(z.y-a.y);
+   if(w<25||h<12)return;
+   const p=map.latLngToLayerPoint([pt[1],pt[0]]);
+   const fs=Math.min(18,Math.max(8,Math.min(w/(Math.max(4,c.n.length)*.68),h*.42)));
+   if(fs<7)return;
+   const tx=svgEl('text',{
+    'class':'clab',
+    'text-anchor':'middle',
+    'dominant-baseline':'central',
+    x:p.x.toFixed(1),
+    y:p.y.toFixed(1)
+   });
+   tx.textContent=c.n.toLocaleUpperCase('uk');
+   tx.style.fontSize=fs.toFixed(1)+'px';
+   tx.style.strokeWidth=(fs*.16).toFixed(1)+'px';
+   lg.appendChild(tx);
+  }catch(e){}
+ }
+
+ for(const id in S.c){
+  const c=S.c[id],gm=labelGeom(c.f);
+  if(!gm){fallbackName(c);continue}
+
+  const P=gm.pts.map(p=>map.latLngToLayerPoint([p[1],p[0]]));
+  let len=0;
+  for(let i=1;i<P.length;i++)len+=P[i].distanceTo(P[i-1]);
+  let wm=1e9;
+  gm.ends.forEach(e=>{
+   wm=Math.min(wm,map.latLngToLayerPoint([e[0][1],e[0][0]]).distanceTo(map.latLngToLayerPoint([e[1][1],e[1][0]])))
+  });
+  if(len<24||wm<9){fallbackName(c);continue}
+
+  const pid='lp'+(n++),
+   path=svgEl('path',{id:pid,fill:'none',stroke:'none',d:'M'+P.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')}),
+   tx=svgEl('text',{'class':'clab','text-anchor':'middle',dy:'.35em'}),
+   tp=svgEl('textPath',{startOffset:'50%'});
+  tp.setAttribute('href','#'+pid);
+  tp.setAttributeNS(XL,'xlink:href','#'+pid);
+  tp.textContent=c.n.toLocaleUpperCase('uk');
+  tx.appendChild(tp);
+  tx.style.fontSize='100px';
+  lg.append(path,tx);
+
+  let w100=0;
+  try{w100=tx.getComputedTextLength()}catch(e){}
+  if(!w100)w100=c.n.length*72;
   const fs=Math.min(34,len*.92/w100*100,wm*.62);
-  if(fs<8){lg.removeChild(path);lg.removeChild(tx);continue}
-  tx.style.fontSize=fs.toFixed(1)+'px';tx.style.strokeWidth=(fs*.13).toFixed(1)+'px'}}
+  if(fs<8){
+   lg.removeChild(path);lg.removeChild(tx);
+   fallbackName(c);
+   continue;
+  }
+  tx.style.fontSize=fs.toFixed(1)+'px';
+  tx.style.strokeWidth=(fs*.13).toFixed(1)+'px';
+ }
+}
 map.on('zoomend',()=>{drawNames();updFw();applyFlags()});
 
 // підписи міст (без країн і кордонів)
