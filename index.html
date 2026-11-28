@@ -12,7 +12,7 @@
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #map{position:absolute;inset:0;background:#0b0d18;user-select:none;-webkit-user-select:none}
-#map.add,#map.draw{cursor:crosshair}
+#map.add,#map.draw,#map.pick{cursor:crosshair}
 body.nomap #map{background:radial-gradient(1200px 800px at 50% 40%,#16203a,#0c1222)}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
 .i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -39,12 +39,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .ib{position:relative;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:12px;transition:background .18s}
 .ib:hover,.ib.on{background:var(--g3)}.ib .lbl{font-weight:600;font-size:13.5px}
 .dirty::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#fbbf24}
+.bdg{position:absolute;top:1px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--danger);color:#fff;font:700 10.5px/17px system-ui;text-align:center}
 .pop{position:absolute;z-index:1100;top:calc(max(12px,env(safe-area-inset-top)) + 58px);right:12px;width:310px;max-height:calc(100% - 90px);overflow:auto;padding:8px;display:none}
 .pop.open{display:block}
 .pop h4{margin:10px 10px 4px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:10px}
 .row:hover{background:var(--g2)}
-.row input[type=range]{width:130px;accent-color:var(--ac)}
+.row input[type=range]{width:120px;accent-color:var(--ac)}
 .row input[type=color]{width:42px;height:28px;border:0;background:none;padding:0;cursor:pointer}
 .tg{position:relative;width:42px;height:25px;border-radius:99px;background:rgba(255,255,255,.18);transition:background .2s;flex:none}
 .tg::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
@@ -56,6 +57,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .mi:hover{background:var(--g3)}.mi .i{color:var(--ac)}.mi small{display:block;color:var(--mut);font-size:11.5px}
 .mi.danger .i{color:var(--danger)}
 .sep{height:1px;background:var(--line);margin:6px 4px}
+.nw{padding:10px 12px;border-radius:10px;border-left:3px solid var(--ac);background:var(--g2);margin:6px 4px}
+.nw.war{border-left-color:var(--danger)}
+.nw small{display:block;color:var(--mut);font-size:11px;margin-bottom:3px}
 #rail{position:absolute;z-index:1000;left:12px;top:86px;display:flex;flex-direction:column;gap:4px;padding:6px}
 .tb{position:relative;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;transition:background .2s,transform .12s}
 .tb:hover{background:var(--g3)}.tb:active{transform:scale(.92)}.tb:disabled{opacity:.3;cursor:default}
@@ -86,12 +90,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #dinfo b{font-size:20px;line-height:1.1}#dinfo small{color:var(--mut);font-size:11.5px}
 #chips{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:thin}
 .empty{color:var(--mut);padding:12px 6px;align-self:center}
-.card{--c:#888;flex:none;display:flex;align-items:center;gap:10px;min-width:176px;padding:8px 6px 8px 8px;border-radius:13px;background:var(--g2);border:1px solid var(--line);cursor:pointer;transition:background .2s,box-shadow .25s}
+.card{--c:#888;flex:none;display:flex;align-items:center;gap:8px;min-width:190px;padding:8px 6px 8px 8px;border-radius:13px;background:var(--g2);border:1px solid var(--line);cursor:pointer;transition:background .2s,box-shadow .25s}
 .card:hover{background:var(--g3)}
 .card.sel{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset,0 0 20px -6px var(--c)}
 .sw{position:relative;width:34px;height:34px;border-radius:11px;background:var(--c);flex:none;overflow:hidden;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
 .sw input{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);opacity:0;cursor:pointer;padding:0;border:0}
-.nm{min-width:0;flex:1}.nm b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}.nm small{color:var(--mut);font-size:11.5px;white-space:nowrap}
+.nm{min-width:0;flex:1}.nm b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}.nm small{color:var(--mut);font-size:11.5px;white-space:nowrap}
 .cb{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:var(--mut);flex:none}
 .cb .i{width:16px;height:16px}.cb:hover{background:var(--g3);color:var(--tx)}.cb.x:hover{background:var(--danger);color:#fff}
 .card.add{min-width:56px;justify-content:center;border-style:dashed;color:var(--mut);padding:8px 14px}
@@ -125,6 +129,10 @@ select.tin option{background:#10141f}
 .leaflet-bar{border:1px solid var(--line)!important;background:var(--g);border-radius:14px!important;overflow:hidden;box-shadow:var(--sh)!important}
 .leaflet-bar a{background:transparent!important;color:var(--tx)!important;border-bottom:1px solid var(--line)!important;width:40px!important;height:40px!important;line-height:40px!important;font-size:20px}
 .leaflet-control-attribution{background:rgba(0,0,0,.5)!important;color:#aeb4cc!important;font-size:10px}
+.clw,.clabw{background:none!important;border:0!important;pointer-events:none}
+.cl i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65)}
+.cl span{position:absolute;left:6px;top:-8px;white-space:nowrap;font:600 11.5px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
+.clab{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000,0 1px 2px #000}
 path.cty{transition:fill-opacity .4s,stroke-opacity .4s}
 path.cty.new{animation:cf .6s ease-out backwards}
 path.cty.out{fill-opacity:0;stroke-opacity:0}
@@ -136,8 +144,8 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
 @media(max-width:900px){.cluster .lbl,.brand small{display:none}}
 @media(max-width:760px){
 .brand>div:last-child{display:none}.search{flex:1 1 auto}.search kbd,.grow{display:none}
-#rail{top:auto;left:50%;flex-direction:row;bottom:100px;translate:-50% 0}.dv{width:1px;height:auto;margin:6px 3px}.tb kbd{display:none}
-#dock{width:calc(100% - 16px);bottom:max(8px,env(safe-area-inset-bottom))}#dinfo{display:none}.card{min-width:150px}
+#rail{top:auto;left:50%;flex-direction:row;bottom:100px;translate:-50% 0}.dv{width:1px;height:auto;margin:6px 3px}.tb kbd{display:none}.tb{width:42px}
+#dock{width:calc(100% - 16px);bottom:max(8px,env(safe-area-inset-bottom))}#dinfo{display:none}.card{min-width:160px}
 #toast{bottom:170px}#tag{display:none}.cols{grid-template-columns:1fr}.leaflet-bottom.leaflet-right{margin-bottom:160px}}
 @media(pointer:coarse){.leaflet-control-zoom{display:none}.glass{backdrop-filter:none;background:rgba(15,18,33,.95)}}
 </style>
@@ -163,6 +171,9 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
 <symbol id="i-ff" viewBox="0 0 24 24"><path d="M13 19l9-7-9-7zM2 19l9-7-9-7z"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></symbol>
+<symbol id="i-news" viewBox="0 0 24 24"><path d="M4 4h13v16H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h5"/></symbol>
+<symbol id="i-cursor" viewBox="0 0 24 24"><path d="M4 3l7 17 2.5-7.5L21 10z"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
 </svg>
 
 <div id="map"></div>
@@ -177,6 +188,7 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
   <button class="ib" data-pop="pSet" title="Налаштування"><svg class="i"><use href="#i-layers"/></svg><span class="lbl">Вигляд</span></button>
   <button class="ib" id="bAl" title="Союзи та імперії"><svg class="i"><use href="#i-users"/></svg><span class="lbl">Союзи</span></button>
   <button class="ib" id="bWar" title="Штучна війна"><svg class="i"><use href="#i-sword"/></svg><span class="lbl">Війна</span></button>
+  <button class="ib" id="bNews" data-pop="pNews" title="Новини"><svg class="i"><use href="#i-news"/></svg><span class="lbl">Новини</span><span class="bdg" id="bdg" hidden>0</span></button>
   <button class="ib" id="bFileBtn" data-pop="pFile" title="Файл"><svg class="i"><use href="#i-more"/></svg></button>
  </div>
 </div>
@@ -184,19 +196,29 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
 <div id="pSet" class="glass pop">
  <h4>Карта</h4>
  <div class="row"><span>Супутникова мапа</span><button class="tg" id="sM" role="switch"></button></div>
- <div class="row"><span>Назви місць на мапі</span><button class="tg" id="sL" role="switch"></button></div>
- <h4>Кордони</h4>
- <div class="row"><span>Показувати кордони</span><button class="tg" id="sB" role="switch"></button></div>
- <div class="row"><span>Товщина</span><input type="range" id="sBw" min=".5" max="4" step=".25"></div>
- <div class="row"><span>Колір</span><input type="color" id="sBc"></div>
+ <div class="row"><span>Назви міст</span><button class="tg" id="sL" role="switch"></button></div>
+ <div class="row"><span>Реальні кордони світу</span><button class="tg" id="sRb" role="switch"></button></div>
  <h4>Країни</h4>
+ <div class="row"><span>Назви країн на мапі</span><button class="tg" id="sCl" role="switch"></button></div>
  <div class="row"><span>Прозорість заливки</span><input type="range" id="sOp" min=".2" max="1" step=".02"></div>
- <h4>Анімація фронту</h4>
+ <div class="row"><span>Кордони країн</span><button class="tg" id="sB" role="switch"></button></div>
+ <div class="row"><span>Товщина кордону</span><input type="range" id="sBw" min=".5" max="4" step=".25"></div>
+ <div class="row"><span>Колір кордону</span><input type="color" id="sBc"></div>
+ <h4>Лінія фронту</h4>
+ <div class="row"><span>Показувати лінію фронту</span><button class="tg" id="sFl" role="switch"></button></div>
+ <div class="row"><span>Товщина: <b id="sFwV"></b></span><input type="range" id="sFw" min="1" max="50" step="1"></div>
+ <div class="row"><span>Колір лінії</span><input type="color" id="sFc"></div>
+ <h4>Анімація війни</h4>
  <div class="seg" id="sSpd"><button data-v="0">Миттєво</button><button data-v=".5">Швидко</button><button data-v="1">Звичайно</button><button data-v="2">Повільно</button></div>
- <div class="row"><span>Світла лінія фронту</span><button class="tg" id="sFr" role="switch"></button></div>
+ <div class="row"><span>Світла смуга фронту</span><button class="tg" id="sFr" role="switch"></button></div>
+ <div class="row"><span>Прапорці-солдати</span><button class="tg" id="sFg" role="switch"></button></div>
  <h4>Інтерфейс</h4>
  <div class="row"><span>Акцентний колір</span><input type="color" id="sAc"></div>
  <button class="mi" id="sRst"><svg class="i"><use href="#i-undo"/></svg><span>Скинути налаштування</span></button>
+</div>
+<div id="pNews" class="glass pop" style="width:380px">
+ <div class="row"><b>📰 Новини</b><button class="btn" id="nClr" style="padding:6px 12px">Очистити</button></div>
+ <div id="nList"></div>
 </div>
 <div id="pFile" class="glass pop">
  <button class="mi" id="bExp"><svg class="i"><use href="#i-down"/></svg><span>Скачати карту<small>Файл, щоб потім продовжити</small></span></button>
@@ -208,6 +230,7 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
 
 <div id="rail" class="glass">
  <button class="tb on" id="tHand" aria-label="Рука" title="Рука (H)"><svg class="i"><use href="#i-move"/></svg><kbd>H</kbd></button>
+ <button class="tb" id="tPick" aria-label="Вибрати країну" title="Вибрати країну кліком по мапі (S)"><svg class="i"><use href="#i-cursor"/></svg><kbd>S</kbd></button>
  <button class="tb" id="tAdd" aria-label="Додати країну" title="Додати країну (A)"><svg class="i"><use href="#i-pin"/></svg><kbd>A</kbd></button>
  <button class="tb" id="tDraw" aria-label="Захопити" title="Захопити територію (L)"><svg class="i"><use href="#i-lasso"/></svg><kbd>L</kbd></button>
  <button class="tb er" id="tErase" aria-label="Стерти" title="Стерти територію (E)"><svg class="i"><use href="#i-eraser"/></svg><kbd>E</kbd></button>
@@ -258,12 +281,12 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
  <div class="cols">
   <label class="fld">Переможець<select class="tin" id="wWin"><option value="A">Сторона А</option><option value="B">Сторона Б</option></select></label>
   <label class="fld">Хід бою<select class="tin" id="wScn">
-   <option value="easy">Легка перемога</option>
-   <option value="hard">Важкий бій з втратами, але перемога</option>
-   <option value="comeback">Спочатку поразка, потім камбек</option></select></label>
+   <option value="easy">Легка перемога — спокійно йдуть до цілі</option>
+   <option value="hard">Важка війна — фронт рухається вперед, інколи трохи відкочується</option>
+   <option value="comeback">Поразка і камбек — втрата 25% країни, потім камбек до цілі</option></select></label>
  </div>
- <label class="fld">Масштаб перемоги<select class="tin" id="wExt">
-  <option value="1">Повна окупація</option><option value=".7">Більша частина території</option><option value=".4">Прикордонні землі</option><option value=".2">Невеликий прорив</option></select></label>
+ <label class="fld">Ціль переможця<select class="tin" id="wExt">
+  <option value="1">Повна окупація (100%)</option><option value=".83">Більша частина території (83%)</option><option value=".22">Прикордонні землі (~22%)</option><option value=".08">Невеликий прорив (~8%)</option></select></label>
  <div class="mrow"><button class="btn" id="wX">Скасувати</button><button class="btn pri" id="wGo">Почати війну</button></div>
 </div></div>
 
@@ -278,8 +301,10 @@ const URLS=['https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geo
  'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson',
  'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson',
  'https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json'];
-const D={b:1,bw:1.25,bc:'#e2e8f0',op:.72,m:1,l:1,spd:1,fr:1,ac:'#2dd4bf'};
-let S={c:{},o:{...D},al:[],sel:null},undo=[],redo=[],mode='hand',busy=false,wDis=false,dirty=false,world=null,worldById=new Map(),baseL=null;
+const CITY_URLS=['https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_10m_populated_places_simple.geojson',
+ 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places_simple.geojson'];
+const D={b:1,bw:1.25,bc:'#e2e8f0',op:.72,m:1,l:1,rb:0,cl:1,fl:1,fw:10,fc:'#9ca3af',spd:1,fr:1,fg:1,ac:'#2dd4bf'};
+let S={c:{},o:{...D},al:[],fl:[],news:[],sel:null},undo=[],redo=[],mode='hand',busy=false,wDis=false,dirty=false,world=null,worldById=new Map(),baseL=null,unread=0,skipAll=false,cities=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const PALETTE=['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#06b6d4','#f97316','#ec4899','#84cc16','#6366f1','#14b8a6','#f43f5e','#8b5cf6','#0ea5e9','#d946ef','#65a30d','#fb923c','#2563eb','#16a34a','#c026d3','#0891b2','#ca8a04','#dc2626','#7c3aed'];
 const copy=c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,{...v}]));
@@ -288,7 +313,8 @@ const clean=f=>({type:'Feature',properties:{},geometry:turf.truncate(turf.featur
 const AR=new WeakMap(),BB=new WeakMap();
 const areaOf=f=>{let a=AR.get(f);if(a===undefined){try{a=turf.area(f)}catch(e){a=0}AR.set(f,a)}return a};
 const bboxOf=f=>{let b=BB.get(f);if(!b){b=turf.bbox(f);BB.set(f,b)}return b};
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3000)}
+const midLat=g=>{const b=turf.bbox(g);return(b[1]+b[3])/2};
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)}
 const fmtArea=a=>{const k=a/1e6;return k>=1e6?(k/1e6).toLocaleString('uk',{maximumFractionDigits:2})+' млн км²':Math.round(k).toLocaleString('uk')+' км²'};
 function toHex(col){const x=document.createElement('canvas').getContext('2d');x.fillStyle=col;return x.fillStyle}
 function warn(m){const w=$('#warn');w.innerHTML=m;w.style.display='block'}
@@ -296,20 +322,63 @@ function warn(m){const w=$('#warn');w.innerHTML=m;w.style.display='block'}
 // ---------- map ----------
 const map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:18,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,worldCopyJump:true}).setView([49,31],5);
 L.control.zoom({position:'topright'}).addTo(map);
-const sat=L.tileLayer('https://mt{s}.google.com/vt/lyrs={l}&x={x}&y={y}&z={z}',{subdomains:'0123',l:'y',maxZoom:20,keepBuffer:2,updateWhenIdle:true,attribution:'Imagery © Google'}).addTo(map);
-const grp=L.layerGroup().addTo(map);
+// Супутник БЕЗ кордонів і підписів (підписи міст малюємо самі)
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,maxNativeZoom:17,keepBuffer:2,updateWhenIdle:true,attribution:'Imagery © Esri'});
+const grp=L.layerGroup().addTo(map),frg=L.layerGroup().addTo(map),LBL=L.layerGroup().addTo(map),CIT=L.layerGroup().addTo(map);
 const svgR=L.svg({padding:.5});svgR.addTo(map);
 
+// ---------- новини ----------
+const TOD=['Вночі','Вранці','Удень','Ввечері','На світанку','Під ранок','Опівдні','Пізно ввечері','Опівночі'];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const gen=n=>{if(/(ща|ча|жа|ша)$/i.test(n))return n.slice(0,-1)+'і';if(/а$/i.test(n))return n.slice(0,-1)+'и';if(/ія$/i.test(n))return n.slice(0,-1)+'ї';if(/я$/i.test(n))return n.slice(0,-1)+'і';return n};
+const acc=n=>{if(/а$/i.test(n))return n.slice(0,-1)+'у';if(/я$/i.test(n))return n.slice(0,-1)+'ю';return n};
+const jn=(a,f)=>{a=a.map(x=>f?f(x):x);return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' та '+a[a.length-1]};
+const nsInvade=(A,Dd)=>{const t=rnd(TOD),aG=jn(A,gen),dA=jn(Dd,acc),dG=jn(Dd,gen);return rnd([
+ `${t} війська ${aG} підняли в небо літаки та танками в’їхали в ${dA}.`,
+ `${t} війська ${aG} перетнули кордон і розпочали наступ на ${dA}. Авіація вже б’є по позиціях ${dG}.`,
+ `${t} влада ${aG} оголосила про початок військової операції проти ${dG}. Танкові колони рушили вглиб країни.`,
+ `${t} ракетні удари по ${dA}: війська ${aG} ввели танкові колони, у ${dG} оголосили тривогу.`])};
+const nsProgress=(A,Dd,p)=>{const t=rnd(TOD),aG=jn(A,gen),dG=jn(Dd,gen);return rnd([
+ `${t} війська ${aG} просунулись вглиб ${dG}: під контролем уже близько ${p}% території.`,
+ `${t} тривають запеклі бої: війська ${aG} захопили ${p}% земель ${dG} і рухаються далі.`,
+ `${t} техніка ${aG} прорвала оборону ${dG}. Під контролем наступаючих — ${p}% країни.`])};
+const nsCounter=(R,X)=>{const t=rnd(TOD),rG=jn(R,gen),xG=jn(X,gen);return rnd([
+ `${t} контрудар! Війська ${rG} відкинули війська ${xG} на кілька десятків кілометрів і повернули частину земель.`,
+ `${t} військам ${rG} вдалося зупинити наступ ${xG}: лінія фронту трохи відкотилась назад.`])};
+const nsLoss=(A,Dd)=>{const t=rnd(TOD);return `${t} важкі втрати: війська ${jn(A,gen)} захопили чверть території ${jn(Dd,gen)}. Бої тривають.`};
+const nsTurn=(W,Lo)=>{const t=rnd(TOD);return `${t} переломний момент: війська ${jn(W,gen)} оговтались після поразки і перейшли в контрнаступ проти ${jn(Lo,gen)}.`};
+const nsEnd=(W,Lo,e)=>{const wG=jn(W,gen),lG=jn(Lo,gen),t=rnd(TOD);
+ if(e>=.999)return `${t} капітуляція: територію ${lG} повністю окуповано військами ${wG}. Війна завершена.`;
+ if(e>=.7)return `${t} війська ${wG} узяли під контроль більшу частину території ${lG} — понад ${Math.round(e*100)}%. Влада ${lG} просить про припинення вогню.`;
+ if(e>=.15)return `${t} війська ${wG} закріпилися на прикордонних землях ${lG}. Сторони домовляються про перемир’я.`;
+ return `${t} локальний прорив: війська ${wG} захопили вузьку смугу території ${lG} і зупинилися.`};
+const nsTake=(a,Dd,ar)=>{const t=rnd(TOD),aG=gen(a),dG=jn(Dd,gen);return rnd([
+ `${t} війська ${aG} зайшли на територію ${dG} і встановили контроль над ${ar} землі.`,
+ `${t} влада ${aG} заявила про анексію ${ar} території ${dG}.`])};
+const nsFree=(a,ar)=>`${rnd(TOD)} війська ${gen(a)} зайняли ${ar} вільної території. Нових конфліктів не зафіксовано.`;
+const nsErase=(n,ar)=>`${rnd(TOD)} територія ${gen(n)} скоротилась на ${ar}.`;
+const nsAlliance=(N,n)=>`${rnd(TOD)} ${jn(N)} уклали військовий союз «${n}». У світі зростає напруга.`;
+const nsEmpire=(N,n)=>`${rnd(TOD)} проголошено імперію «${n}»: ${jn(N)} об’єднано під єдиним прапором.`;
+function updBadge(){const b=$('#bdg');b.hidden=!unread;b.textContent=unread>9?'9+':unread}
+function renderNews(){const b=$('#nList');b.innerHTML='';
+ if(!S.news.length){b.innerHTML='<div class="empty">Новин поки немає. Захопи територію або почни війну — і тут з’являться повідомлення.</div>';return}
+ S.news.forEach(n=>{const d=document.createElement('div');d.className='nw'+(n.k==='war'?' war':'');const s=document.createElement('small'),p=document.createElement('div');
+  s.textContent=new Date(n.ts).toLocaleTimeString('uk',{hour:'2-digit',minute:'2-digit'})+(n.k==='war'?' · ВІЙНА':' · НОВИНИ');p.textContent=n.t;d.append(s,p);b.appendChild(d)})}
+function postNews(t,k){S.news.unshift({t,ts:Date.now(),k:k||'info'});if(S.news.length>80)S.news.length=80;
+ if($('#pNews').classList.contains('open'))renderNews();else{unread++;updBadge();toast('📰 '+t)}save()}
+$('#bNews').addEventListener('click',()=>{unread=0;updBadge();renderNews()});
+$('#nClr').onclick=()=>{S.news=[];renderNews();save()};
+
 // ---------- undo / save ----------
-const cur=()=>({c:copy(S.c),sel:S.sel,al:JSON.parse(JSON.stringify(S.al))});
+const cur=()=>({c:copy(S.c),sel:S.sel,al:JSON.parse(JSON.stringify(S.al)),fl:S.fl.slice()});
 function snap(){undo.push(cur());if(undo.length>30)undo.shift();redo=[]}
 function cleanAl(){S.al=S.al.map(a=>({n:a.n,m:a.m.filter(i=>S.c[i])})).filter(a=>a.m.length>=2)}
-function commit(){cleanAl();if(S.sel&&!S.c[S.sel])S.sel=null;dirty=true;updDirty();render();save()}
-function restore(p){S.c=copy(p.c);S.sel=p.sel;S.al=JSON.parse(JSON.stringify(p.al));commit()}
+function commit(){cleanAl();S.fl=S.fl.filter(f=>S.c[f.a]&&S.c[f.v]);if(S.sel&&!S.c[S.sel])S.sel=null;dirty=true;updDirty();render();save()}
+function restore(p){S.c=copy(p.c);S.sel=p.sel;S.al=JSON.parse(JSON.stringify(p.al));S.fl=(p.fl||[]).slice();commit()}
 $('#bUndo').onclick=()=>{if(busy||!undo.length)return;redo.push(cur());restore(undo.pop())};
 $('#bRedo').onclick=()=>{if(busy||!redo.length)return;undo.push(cur());restore(redo.pop())};
 let st;
-function projectData(){const c=map.getCenter();return{app:'geomap',ver:4,c:S.c,o:S.o,al:S.al,sel:S.sel,view:[c.lat,c.lng,map.getZoom()]}}
+function projectData(){const c=map.getCenter();return{app:'geomap',ver:5,c:S.c,o:S.o,al:S.al,fl:S.fl,news:S.news,sel:S.sel,view:[c.lat,c.lng,map.getZoom()]}}
 function updDirty(){const d=dirty&&Object.keys(S.c).length>0;$('#bFileBtn').classList.toggle('dirty',d)}
 function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(projectData()))}catch(e){toast('Сховище браузера переповнене — скачай карту файлом')}},600)}
 function loadSaved(d){
@@ -320,12 +389,14 @@ function loadSaved(d){
   for(const k in D){if(o[k]!==undefined&&typeof o[k]===typeof D[k])S.o[k]=o[k]}
   S.sel=d.sel&&c[d.sel]?d.sel:null;
   S.al=Array.isArray(d.al)?d.al.filter(a=>a&&Array.isArray(a.m)).map(a=>({n:String(a.n||'Союз'),m:a.m.filter(i=>c[i])})).filter(a=>a.m.length>=2):[];
+  S.fl=Array.isArray(d.fl)?d.fl.filter(x=>x&&x.g&&x.g.geometry&&c[x.a]&&c[x.v]):[];
+  S.news=Array.isArray(d.news)?d.news.filter(n=>n&&n.t).slice(0,80):[];
   return d.view}
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){const v=loadSaved(d);if(v)map.setView([v[0],v[1]],v[2],{animate:false})}}catch(e){}
-let sv;map.on('moveend',()=>{clearTimeout(sv);sv=setTimeout(save,500)});
+let sv;map.on('moveend',()=>{clearTimeout(sv);sv=setTimeout(save,500);updCities()});
 function downloadProject(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(projectData())],{type:'application/json'}));
  a.download='geomap-'+new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')+'.geomap.json';a.click();dirty=false;updDirty();toast('Карту збережено у файл')}
-function openText(t){try{snap();const v=loadSaved(JSON.parse(t));applyO();commit();dirty=false;updDirty();if(v)map.flyTo([v[0],v[1]],v[2],{duration:1.2});toast('Карту відкрито')}catch(x){undo.pop();toast('Цей файл не схожий на збережену карту')}}
+function openText(t){try{snap();const v=loadSaved(JSON.parse(t));applyO();commit();renderNews();dirty=false;updDirty();if(v)map.flyTo([v[0],v[1]],v[2],{duration:1.2});toast('Карту відкрито')}catch(x){undo.pop();toast('Цей файл не схожий на збережену карту')}}
 $('#bExp').onclick=downloadProject;
 $('#bImp').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(openText);e.target.value=''};
@@ -335,28 +406,68 @@ addEventListener('beforeunload',e=>{if(dirty&&Object.keys(S.c).length){e.prevent
 $('#bClr').onclick=()=>{if(Object.keys(S.c).length&&confirm('Видалити всі країни з мапи?')){snap();S.c={};S.sel=null;commit()}};
 
 // ---------- render ----------
-const LY={},shown=new Set();
+const LY={};
 const stl=c=>({fillColor:c.col,fillOpacity:S.o.op,color:S.o.b?S.o.bc:c.col,weight:S.o.b?S.o.bw:0,opacity:S.o.b?.9:0});
 const mk=(c,cls)=>L.geoJSON(c.f,{renderer:svgR,interactive:false,style:{...stl(c),className:'cty '+cls}}).addTo(grp);
 function allies(id){const o=new Set();S.al.forEach(a=>{if(a.m.includes(id))a.m.forEach(k=>{if(k!==id)o.add(k)})});return o}
+
+// лінії фронту (товщина в км -> пікселі залежно від масштабу)
+let FL=[];
+const mpp=lat=>156543.03*Math.cos(lat*Math.PI/180)/Math.pow(2,map.getZoom());
+const fpx=f=>Math.min(900,Math.max(1.5,S.o.fw*1000/Math.max(.01,mpp(f.lat||45))));
+function renderFronts(){frg.clearLayers();FL=[];if(!S.o.fl)return;
+ S.fl.forEach(f=>{const l=L.geoJSON(f.g,{renderer:svgR,interactive:false,style:{fill:false,color:S.o.fc,weight:fpx(f),opacity:.92,lineJoin:'round',lineCap:'round'}}).addTo(frg);FL.push({l,f})})}
+function updFw(){FL.forEach(x=>x.l.setStyle({weight:fpx(x.f),color:S.o.fc}))}
+function sliver(part,rem){try{const bf=turf.buffer(part,.6,{units:'kilometers',steps:3});let s=inter(bf,rem);if(!s||!s.geometry)return null;try{s=turf.simplify(s,{tolerance:.002,highQuality:false})}catch(e){}return clean(s)}catch(e){return null}}
+function cutFronts(fl,piece){if(!piece)return fl;const pb=bboxOf(piece),out=[];
+ for(const f of fl){const b=bboxOf(f.g);if(b[0]>pb[2]||b[2]<pb[0]||b[1]>pb[3]||b[3]<pb[1]){out.push(f);continue}
+  try{const d=turf.difference(f.g,piece);if(d)out.push({...f,g:clean(d)})}catch(e){out.push(f)}}
+ return out}
+
+// назви країн на мапі
+const LB=new WeakMap();let NM=[];
+function nameInfo(f){let v=LB.get(f);if(!v){let best=null,ba=-1;const g=f.geometry,arr=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+ for(const co of arr){const ft={type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:co}},a=areaOf(ft);if(a>ba){ba=a;best=ft}}
+ let pt;try{pt=turf.pointOnFeature(best).geometry.coordinates}catch(e){pt=turf.centroid(best).geometry.coordinates}
+ v={ll:[pt[1],pt[0]],b:turf.bbox(best)};LB.set(f,v)}return v}
+function renderNames(){LBL.clearLayers();NM=[];if(!S.o.cl)return;
+ for(const id in S.c){const c=S.c[id];let v;try{v=nameInfo(c.f)}catch(e){continue}
+  const el=document.createElement('div');el.className='clab';el.textContent=c.n;
+  L.marker(v.ll,{icon:L.divIcon({className:'clabw',html:el,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(LBL);NM.push({el,b:v.b,n:c.n})}
+ updNames()}
+function updNames(){for(const x of NM){const p1=map.latLngToContainerPoint([x.b[3],x.b[0]]),p2=map.latLngToContainerPoint([x.b[1],x.b[2]]),w=Math.abs(p2.x-p1.x),fs=Math.min(30,w/Math.max(4,x.n.length*.62));x.el.style.display=fs<9?'none':'block';x.el.style.fontSize=fs+'px'}}
+map.on('zoomend',()=>{updNames();updFw()});
+
+// підписи міст (без країн і кордонів)
+async function loadCities(){
+ for(const u of CITY_URLS){try{const r=await fetch(u);if(r.ok){const j=await r.json();
+  cities=j.features.map(f=>{const p=f.properties||{};return{n:p.name||p.NAME||p.nameascii,ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],pop:+(p.pop_max||p.POP_MAX||p.pop_min||0)}}).filter(c=>c.n).sort((a,b)=>b.pop-a.pop);updCities();break}}catch(e){}}}
+let ct;function updCities(){clearTimeout(ct);ct=setTimeout(()=>{CIT.clearLayers();if(!S.o.l||!cities.length)return;
+ const z=map.getZoom(),min=z<3?5e6:z<4?2.5e6:z<5?1e6:z<6?5e5:z<7?2e5:z<8?8e4:z<9?3e4:z<10?1e4:0,bd=map.getBounds().pad(.1);let n=0;
+ for(const c of cities){if(c.pop<min)break;if(!bd.contains(c.ll))continue;
+  const el=document.createElement('div');el.className='cl';el.innerHTML='<i></i><span></span>';el.lastChild.textContent=c.n;if(c.pop>3e6)el.lastChild.style.fontSize='13.5px';
+  L.marker(c.ll,{icon:L.divIcon({className:'clw',html:el,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(CIT);if(++n>=140)break}},120)}
+
 function render(){
   for(const id in LY)if(!S.c[id]){const l=LY[id].l;l.eachLayer(p=>{const e=p.getElement();e&&e.classList.add('out')});setTimeout(()=>grp.removeLayer(l),450);delete LY[id]}
   for(const id in S.c){const c=S.c[id],o=LY[id];
     if(!o)LY[id]={l:mk(c,'new'),f:c.f};
     else if(o.f!==c.f){const old=o.l;LY[id]={l:mk(c,'upd'),f:c.f};grp.removeLayer(old)}
     else o.l.setStyle(stl(c))}
+  renderFronts();renderNames();
   const box=$('#chips');box.innerHTML='';const ids=Object.keys(S.c);let tot=0;
   if(!ids.length)box.innerHTML='<div class="empty">Країн ще немає — знайди країну в пошуку або натисни 📍 і клікни по мапі.</div>';
   ids.forEach(id=>{const c=S.c[id],d=document.createElement('div');d.className='card'+(id===S.sel?' sel':'');d.style.setProperty('--c',c.col);
     const a=areaOf(c.f);tot+=a;
-    d.innerHTML='<label class="sw" title="Змінити колір"><input type="color"></label><div class="nm"><b></b><small></small></div><button class="cb loc" title="Показати на мапі"><svg class="i"><use href="#i-target"/></svg></button><button class="cb x" title="Видалити"><svg class="i"><use href="#i-x"/></svg></button>';
+    d.innerHTML='<label class="sw" title="Змінити колір"><input type="color"></label><div class="nm"><b></b><small></small></div><button class="cb ed" title="Перейменувати"><svg class="i"><use href="#i-pencil"/></svg></button><button class="cb loc" title="Показати на мапі"><svg class="i"><use href="#i-target"/></svg></button><button class="cb x" title="Видалити"><svg class="i"><use href="#i-x"/></svg></button>';
     const ci=d.querySelector('input');ci.value=toHex(c.col);
     d.querySelector('b').textContent=c.n;d.querySelector('small').textContent=fmtArea(a)+(allies(id).size?' · 🤝':'');
     d.querySelector('.sw').onclick=e=>e.stopPropagation();
     ci.onchange=()=>{if(Object.entries(S.c).some(([k,v])=>k!==id&&String(v.col).toLowerCase()===ci.value.toLowerCase())){ci.value=toHex(c.col);toast('У кожної країни має бути свій колір');return}snap();c.col=ci.value;commit()};
+    d.querySelector('.ed').onclick=e=>{e.stopPropagation();if(busy)return;const v=prompt('Назва країни на мапі:',c.n);if(v&&v.trim()&&v.trim()!==c.n){snap();c.n=v.trim().slice(0,40);commit()}};
     d.querySelector('.loc').onclick=e=>{e.stopPropagation();fitTo(id)};
     d.querySelector('.x').onclick=e=>{e.stopPropagation();if(busy)return;snap();delete S.c[id];commit()};
-    d.onclick=()=>{S.sel=id;if(mode==='hand'||mode==='add')setMode('draw');render();save()};
+    d.onclick=()=>{S.sel=id;if(mode==='hand'||mode==='add'||mode==='pick')setMode('draw');render();save()};
     box.appendChild(d)});
   const ad=document.createElement('button');ad.className='card add';ad.title='Додати країну';ad.innerHTML='<svg class="i"><use href="#i-plus"/></svg>';ad.onclick=()=>setMode('add');box.appendChild(ad);
   const sc=box.querySelector('.card.sel');if(sc)try{sc.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
@@ -367,36 +478,36 @@ function fitTo(id){const c=S.c[id];if(!c)return;const b=bboxOf(c.f);map.flyToBou
 function updHint(){
   const c=S.sel&&S.c[S.sel];let t='',col='#2dd4bf';
   if(mode==='add')t='Клікни на країну, щоб додати її · Esc — вийти';
-  else if(mode==='draw'){t=c?'Обведи територію, яку захопить «'+c.n+'»':'Спершу обери країну внизу';if(c)col=c.col}
-  else if(mode==='erase'){t=c?'Обведи територію, яку стерти у «'+c.n+'»':'Спершу обери країну внизу';col='#fb7185'}
+  else if(mode==='pick')t='Клікни на свою країну, щоб обрати її · Esc — вийти';
+  else if(mode==='draw'){t=c?'Обведи територію, яку захопить «'+c.n+'»':'Спершу обери країну: кнопка ⌖ ліворуч або картка внизу';if(c)col=c.col}
+  else if(mode==='erase'){t=c?'Обведи територію, яку стерти у «'+c.n+'»':'Спершу обери країну: кнопка ⌖ ліворуч або картка внизу';col='#fb7185'}
   $('#hintT').textContent=t;$('#hintD').style.background=col;
   $('#hint').classList.toggle('show',!!t&&!busy);
   $('#welcome').classList.toggle('show',!Object.keys(S.c).length&&mode!=='add'&&!wDis);
 }
 
-// ---------- settings (кожен перемикач керує лише своїм параметром) ----------
+// ---------- налаштування (кожен перемикач керує лише своїм параметром) ----------
 const tgl=(el,v)=>{el.classList.toggle('on',!!v);el.setAttribute('aria-checked',!!v)};
 function applyO(){
   const o=S.o;
-  tgl($('#sM'),o.m);tgl($('#sL'),o.l);tgl($('#sB'),o.b);tgl($('#sFr'),o.fr);
-  $('#sBw').value=o.bw;$('#sBc').value=toHex(o.bc);$('#sOp').value=o.op;$('#sAc').value=toHex(o.ac);
+  [['sM','m'],['sL','l'],['sRb','rb'],['sB','b'],['sCl','cl'],['sFl','fl'],['sFr','fr'],['sFg','fg']].forEach(([i,k])=>tgl($('#'+i),o[k]));
+  $('#sBw').value=o.bw;$('#sBc').value=toHex(o.bc);$('#sOp').value=o.op;$('#sAc').value=toHex(o.ac);$('#sFw').value=o.fw;$('#sFc').value=toHex(o.fc);$('#sFwV').textContent=o.fw+' км';
   document.querySelectorAll('#sSpd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+o.spd));
   document.documentElement.style.setProperty('--ac',o.ac);
-  const lay=o.l?'y':'s',ch=sat.options.l!==lay;sat.options.l=lay;
-  if(o.m){if(!map.hasLayer(sat))sat.addTo(map);else if(ch)sat.redraw()}else if(map.hasLayer(sat))map.removeLayer(sat);
+  if(o.m){if(!map.hasLayer(sat))sat.addTo(map)}else if(map.hasLayer(sat))map.removeLayer(sat);
   document.body.classList.toggle('nomap',!o.m);
-  if(baseL){baseL.setStyle({opacity:o.m?.55:.3});o.b?(map.hasLayer(baseL)||baseL.addTo(map)):map.removeLayer(baseL)}
-  render();
+  if(baseL){baseL.setStyle({opacity:o.m?.6:.45});if(o.rb){if(!map.hasLayer(baseL))baseL.addTo(map)}else if(map.hasLayer(baseL))map.removeLayer(baseL)}
+  for(const id in LY)if(S.c[id])LY[id].l.setStyle(stl(S.c[id]));
+  renderFronts();renderNames();updCities();
 }
-const setO=(k,v)=>{S.o[k]=v;applyO();save()};
-$('#sM').onclick=()=>setO('m',S.o.m?0:1);
-$('#sL').onclick=()=>setO('l',S.o.l?0:1);
-$('#sB').onclick=()=>setO('b',S.o.b?0:1);
-$('#sFr').onclick=()=>setO('fr',S.o.fr?0:1);
+const setO=(k,v)=>{S.o[k]=v;if(k==='fw'){$('#sFwV').textContent=v+' км';updFw()}else applyO();save()};
+[['sM','m'],['sL','l'],['sRb','rb'],['sB','b'],['sCl','cl'],['sFl','fl'],['sFr','fr'],['sFg','fg']].forEach(([i,k])=>$('#'+i).onclick=()=>setO(k,S.o[k]?0:1));
 $('#sBw').oninput=e=>setO('bw',+e.target.value);
 $('#sBc').oninput=e=>setO('bc',e.target.value);
 $('#sOp').oninput=e=>setO('op',+e.target.value);
 $('#sAc').oninput=e=>setO('ac',e.target.value);
+$('#sFw').oninput=e=>setO('fw',+e.target.value);
+$('#sFc').oninput=e=>setO('fc',e.target.value);
 document.querySelectorAll('#sSpd button').forEach(b=>b.onclick=()=>setO('spd',+b.dataset.v));
 $('#sRst').onclick=()=>{S.o={...D};applyO();save();toast('Налаштування скинуто')};
 
@@ -405,13 +516,28 @@ document.querySelectorAll('[data-pop]').forEach(b=>b.onclick=e=>{e.stopPropagati
 $('#pFile').addEventListener('click',e=>{if(e.target.closest('.mi'))closePops()});
 addEventListener('pointerdown',e=>{if(!e.target.closest('.pop,[data-pop]'))closePops();if(!e.target.closest('.search'))sRes.classList.remove('show')});
 
-// ---------- countries ----------
+// ---------- країни ----------
 const nm=f=>{const p=f.properties||{};return p.NAME_UK||p.NAME_EN||p.NAME||p.name||'Без назви'};
+// Крим -> Україна
+function fixCrimea(){
+  const F=world.features,idf=f=>{const p=f.properties||{};return p.ADM0_A3||p.ISO_A3||f.id};
+  const ru=F.find(f=>idf(f)==='RUS'),ua=F.find(f=>idf(f)==='UKR');if(!ru||!ua)return;
+  const arr=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+  const inC=co=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;co[0].forEach(p=>{a=Math.min(a,p[0]);c=Math.max(c,p[0]);b=Math.min(b,p[1]);d=Math.max(d,p[1])});return a>32&&c<37.2&&b>44&&d<46.6};
+  const mv=arr(ru).filter(inC);
+  if(mv.length){ru.geometry={type:'MultiPolygon',coordinates:arr(ru).filter(p=>!inC(p))};ua.geometry={type:'MultiPolygon',coordinates:arr(ua).concat(mv)};return}
+  const pt=[34.1,44.95];
+  if(turf.booleanPointInPolygon(pt,ua)||!turf.booleanPointInPolygon(pt,ru))return;
+  const cr=turf.polygon([[[32.45,45.35],[33,45.95],[33.6,46.25],[34.6,46.15],[35.2,45.7],[35.9,45.5],[36.55,45.42],[36.6,45.05],[35.6,44.7],[34.5,44.35],[33.6,44.35],[33.3,44.55],[32.45,45],[32.45,45.35]]]);
+  const part=inter(ru,cr);if(!part)return;
+  const nr=turf.difference(ru,cr);if(nr)ru.geometry=nr.geometry;
+  const nu=turf.union(ua,part);if(nu)ua.geometry=nu.geometry}
 async function loadWorld(){
   for(const u of URLS){try{const r=await fetch(u);if(r.ok){world=await r.json();break}}catch(e){}}
   if(!world){warn('<b>Не вдалося завантажити кордони країн.</b><br>Перевір інтернет і відкрий файл напряму в браузері.');return}
+  try{fixCrimea()}catch(e){console.error(e)}
   world.features.forEach(f=>{const p=f.properties||{};f._n=nm(f);f._id=p.ADM0_A3||f.id||f._n;f._b=turf.bbox(f);f._q=f._n.toLowerCase();worldById.set(f._id,f)});
-  baseL=L.geoJSON(world,{renderer:L.canvas({padding:.25}),interactive:false,smoothFactor:2,style:{fill:false,color:'#94a3b8',weight:.75,opacity:.55}});
+  baseL=L.geoJSON(world,{renderer:L.canvas({padding:.25}),interactive:false,smoothFactor:2,style:{fill:false,color:'#94a3b8',weight:.75,opacity:.6}});
   applyO();
 }
 function addCountry(f,fit){
@@ -437,40 +563,49 @@ sIn.addEventListener('keydown',e=>{
   else if(e.key==='Enter'){const f=sList[Math.max(0,sIdx)];if(f)pick(f)}
   else if(e.key==='Escape'){sIn.value='';sRes.classList.remove('show');sIn.blur()}});
 
-// hover & click-add
+// hover та клік: додати країну / вибрати свою
 let hoverL=null,hoverId=null,raf0=0;const tag=$('#tag');
-function findAt(ll){ll=ll.wrap();const pt=[ll.lng,ll.lat];return world&&world.features.find(f=>pt[0]>=f._b[0]&&pt[0]<=f._b[2]&&pt[1]>=f._b[1]&&pt[1]<=f._b[3]&&turf.booleanPointInPolygon(pt,f))}
+function findWorld(ll){ll=ll.wrap();const pt=[ll.lng,ll.lat];const f=world&&world.features.find(f=>pt[0]>=f._b[0]&&pt[0]<=f._b[2]&&pt[1]>=f._b[1]&&pt[1]<=f._b[3]&&turf.booleanPointInPolygon(pt,f));return f?{f,id:f._id,n:f._n}:null}
+function findOwn(ll){ll=ll.wrap();const pt=[ll.lng,ll.lat];
+  for(const id in S.c){const c=S.c[id],b=bboxOf(c.f);if(pt[0]<b[0]||pt[0]>b[2]||pt[1]<b[1]||pt[1]>b[3])continue;if(turf.booleanPointInPolygon(pt,c.f))return{f:c.f,id,n:c.n}}
+  return null}
 function clearHover(){if(hoverL){map.removeLayer(hoverL);hoverL=null}hoverId=null;tag.style.opacity=0}
 map.on('mousemove',e=>{
-  if(mode!=='add'||!world)return;const ev=e.originalEvent;tag.style.transform=`translate(${ev.clientX+16}px,${ev.clientY+16}px)`;
+  if(mode!=='add'&&mode!=='pick')return;if(mode==='add'&&!world)return;
+  const ev=e.originalEvent;tag.style.transform=`translate(${ev.clientX+16}px,${ev.clientY+16}px)`;
   if(raf0)return;
-  raf0=requestAnimationFrame(()=>{raf0=0;const f=findAt(e.latlng),id=f?f._id:null;if(id===hoverId)return;hoverId=id;
+  raf0=requestAnimationFrame(()=>{raf0=0;const h=mode==='add'?findWorld(e.latlng):findOwn(e.latlng),id=h?h.id:null;if(id===hoverId)return;hoverId=id;
     if(hoverL){map.removeLayer(hoverL);hoverL=null}
-    if(f){hoverL=L.geoJSON(f,{renderer:svgR,interactive:false,style:{className:'sel',fillColor:'#fff',fillOpacity:.22,color:'#fff',weight:2,dashArray:'8 6'}}).addTo(map);tag.textContent=f._n+(S.c[id]?' (вже додано)':'');tag.style.opacity=1}else tag.style.opacity=0})});
+    if(h){hoverL=L.geoJSON(h.f,{renderer:svgR,interactive:false,style:{className:'sel',fillColor:'#fff',fillOpacity:.22,color:'#fff',weight:2,dashArray:'8 6'}}).addTo(map);tag.textContent=h.n+(mode==='add'&&S.c[id]?' (вже додано)':'');tag.style.opacity=1}else tag.style.opacity=0})});
 map.on('mouseout',clearHover);
-map.on('click',e=>{closePops();if(mode!=='add'||!world)return;const f=findAt(e.latlng);f?addCountry(f):toast('Тут немає країни — клікни по суші')});
+map.on('click',e=>{closePops();
+  if(mode==='add'){if(!world)return;const h=findWorld(e.latlng);h?addCountry(h.f):toast('Тут немає країни — клікни по суші')}
+  else if(mode==='pick'){const h=findOwn(e.latlng);if(!h){toast('Клікни на країну, яка вже є на мапі');return}
+    S.sel=h.id;setMode('draw');render();save();toast('Обрано «'+h.n+'» — обводь територію')}});
 
-// ---------- modes ----------
+// ---------- режими ----------
 function setMode(m){
-  mode=m;if(m!=='add')clearHover();const el=map.getContainer();
-  $('#tAdd').classList.toggle('on',m==='add');$('#tHand').classList.toggle('on',m==='hand');$('#tDraw').classList.toggle('on',m==='draw');$('#tErase').classList.toggle('on',m==='erase');
-  el.classList.toggle('add',m==='add');el.classList.toggle('draw',m==='draw'||m==='erase');
+  mode=m;clearHover();const el=map.getContainer();
+  [['tHand','hand'],['tPick','pick'],['tAdd','add'],['tDraw','draw'],['tErase','erase']].forEach(([i,k])=>$('#'+i).classList.toggle('on',m===k));
+  el.classList.toggle('add',m==='add');el.classList.toggle('pick',m==='pick');el.classList.toggle('draw',m==='draw'||m==='erase');
   el.style.touchAction=(m==='draw'||m==='erase')?'none':'';
   (m==='draw'||m==='erase')?map.dragging.disable():map.dragging.enable();updHint();
 }
-$('#tAdd').onclick=()=>setMode(mode==='add'?'hand':'add');$('#tHand').onclick=()=>setMode('hand');$('#tDraw').onclick=()=>setMode('draw');$('#tErase').onclick=()=>setMode('erase');
+$('#tAdd').onclick=()=>setMode(mode==='add'?'hand':'add');$('#tPick').onclick=()=>setMode(mode==='pick'?'hand':'pick');
+$('#tHand').onclick=()=>setMode('hand');$('#tDraw').onclick=()=>setMode('draw');$('#tErase').onclick=()=>setMode('erase');
 $('#wAdd').onclick=()=>setMode('add');$('#wx').onclick=()=>{wDis=true;updHint()};
+function doSkip(){skipAll=true;if(window._skip)window._skip()}
 addEventListener('keydown',e=>{
   if(e.target.matches&&e.target.matches('input,textarea,select'))return;
   const mod=e.ctrlKey||e.metaKey;
-  if(e.key==='Escape'){if(busy&&window._skip)window._skip();else{closePops();$('#al').hidden=true;$('#war').hidden=true;setMode('hand')}return}
+  if(e.key==='Escape'){if(busy)doSkip();else{closePops();$('#al').hidden=true;$('#war').hidden=true;setMode('hand')}return}
   if(mod&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?$('#bRedo').click():$('#bUndo').click();return}
   if(mod&&e.code==='KeyY'){e.preventDefault();$('#bRedo').click();return}
   if(mod||e.altKey||busy)return;
   if(e.key==='/'){e.preventDefault();sIn.focus();return}
-  if(e.code==='KeyH')setMode('hand');else if(e.code==='KeyA')setMode('add');else if(e.code==='KeyL')setMode('draw');else if(e.code==='KeyE')setMode('erase')});
+  if(e.code==='KeyH')setMode('hand');else if(e.code==='KeyS')setMode('pick');else if(e.code==='KeyA')setMode('add');else if(e.code==='KeyL')setMode('draw');else if(e.code==='KeyE')setMode('erase')});
 
-// ---------- lasso ----------
+// ---------- ласо ----------
 const el=map.getContainer();let pts=[],selPoly=null,dot=null,drawing=false;const ptr=new Set();
 const selStyle=()=>({renderer:svgR,interactive:false,className:'sel',fillColor:mode==='erase'?'#fb7185':S.c[S.sel].col,fillOpacity:.32,color:'#fff',weight:2.2,dashArray:'8 6'});
 function push(e){
@@ -484,7 +619,7 @@ el.addEventListener('pointerdown',e=>{
   ptr.add(e.pointerId);if(ptr.size>1){if(drawing)cancelDraw();return}
   if(busy||(mode!=='draw'&&mode!=='erase'))return;
   if(e.button!==0||e.target.closest('.leaflet-control'))return;
-  if(!S.sel){toast('Спершу обери країну в нижній панелі');return}
+  if(!S.sel){toast('Спершу обери країну: кнопка ⌖ ліворуч або картка внизу');return}
   drawing=true;pts=[];try{el.setPointerCapture(e.pointerId)}catch(_){}push(e)});
 el.addEventListener('pointermove',e=>{if(drawing&&ptr.size===1)push(e)});
 el.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(drawing){drawing=false;finish()}});
@@ -530,61 +665,82 @@ function landPart(shape){
         const i=inter(g,sh);if(!i||!i.geometry)continue;const gg=i.geometry;
         if(gg.type==='Polygon')co.push(gg.coordinates);else if(gg.type==='MultiPolygon')gg.coordinates.forEach(x=>co.push(x))}}}
   return co.length?{type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:co}}:null}
+// випадкові точки всередині фігури (з поправкою на широту)
+function sampleIn(f,N){const b=bboxOf(f),out=[];let tries=0;
+  while(out.length<N&&tries<N*40){tries++;const x=b[0]+Math.random()*(b[2]-b[0]),y=b[1]+Math.random()*(b[3]-b[1]);
+    if(Math.random()>Math.cos(y*Math.PI/180))continue;
+    try{if(turf.booleanPointInPolygon([x,y],f))out.push([x,y])}catch(e){}}
+  return out}
 
-// ---------- просування фронту ----------
+// ---------- анімація фронту ----------
 let capN=0;
+const FLAG='M0 0V-14M0 -14L11 -10.5 0 -7Z';
 const setProg=p=>{$('#progB').style.transform='scaleX('+p+')';$('#progP').textContent=Math.round(p*100)+'%'};
 function setBusy(v,label){busy=v;document.body.classList.toggle('busy',v);if(!v)$('#prog').classList.remove('show');else if(label){$('#progN').textContent=label}updHint()}
-// items: [{piece,col,own}] — усі шматки просуваються одночасно, фронт іде від кордонів власника
-function capture(items,label){return new Promise(res=>{
-  if(!S.o.spd||!items.length)return res();
+// items: [{piece,col,dcol,own}] — шматки просуваються одночасно від кордонів власника; прапорці — на лінії фронту
+function capture(items,label,minT){return new Promise(res=>{
+  if(!S.o.spd||!items.length||skipAll)return res();
   const NS='http://www.w3.org/2000/svg',uid=++capN,svg=svgR._container,LP=c=>map.latLngToLayerPoint([c[1],c[0]]);
   const mkEl=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
-  const defs=mkEl('defs',{}),run=[],tmp=[];let raf=0,fin=false,Rm=1,t0=0;
+  const defs=mkEl('defs',{}),fg=mkEl('g',{}),run=[],tmp=[];let raf=0,fin=false,Rm=1,t0=0;
   const end=()=>{if(fin)return;fin=true;cancelAnimationFrame(raf);window._skip=null;map.off('zoomstart',onz);
-    try{defs.remove()}catch(e){}
+    try{defs.remove();fg.remove()}catch(e){}
     tmp.forEach(l=>l.eachLayer(p=>{const e=p.getElement();if(e)e.removeAttribute('mask')}));
     setTimeout(()=>tmp.forEach(l=>{try{map.removeLayer(l)}catch(e){}}),80);$('#prog').classList.remove('show');res()};
   const onz=()=>{t0=-1e9};
   try{
     svg.appendChild(defs);
     items.forEach((it,k)=>{
-      const pp=turf.coordAll(it.piece).map(LP),op=turf.coordAll(it.own).map(LP);
+      const own=it.own||it.piece;
+      const pp=turf.coordAll(it.piece).map(LP),op=turf.coordAll(own).map(LP);
       const s1=Math.max(1,Math.ceil(pp.length/2500)),s2=Math.max(1,Math.ceil(op.length/1500));
       const ps=pp.filter((_,i)=>i%s1===0),os=op.filter((_,i)=>i%s2===0);
       let R=1,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
       ps.forEach(a=>{let m=1e18;os.forEach(b=>{const dx=a.x-b.x,dy=a.y-b.y,d=dx*dx+dy*dy;if(d<m)m=d});R=Math.max(R,Math.sqrt(m));x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x);y1=Math.max(y1,a.y)});
       R=Math.max(8,R*1.1);Rm=Math.max(Rm,R);
-      const polys=it.own.geometry.type==='Polygon'?[it.own.geometry.coordinates]:it.own.geometry.coordinates;
-      let cnt=0;polys.forEach(pl=>pl.forEach(r=>cnt+=r.length));const stride=Math.max(1,Math.ceil(cnt/5000));let d='';
-      for(const pl of polys)for(const r of pl){let last=null;r.forEach((c,i)=>{if(i%stride&&i<r.length-1)return;const p=LP(c);if(last&&Math.abs(p.x-last.x)+Math.abs(p.y-last.y)<1.2&&i<r.length-1)return;d+=(last?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);last=p});d+='Z'}
-      const pad=60,rx=x0-pad-R*0,ry=y0-pad,rw=x1-x0+2*pad,rh=y1-y0+2*pad,id=uid+'_'+k;
+      const polys=own.geometry.type==='Polygon'?[own.geometry.coordinates]:own.geometry.coordinates;
+      let cnt=0;polys.forEach(pl=>pl.forEach(r=>cnt+=r.length));const stride=Math.max(1,Math.ceil(cnt/5000));let d='';const sg=[];
+      for(const pl of polys)for(const r of pl){let last=null;r.forEach((c,i)=>{if(i%stride&&i<r.length-1)return;const p=LP(c);if(last&&Math.abs(p.x-last.x)+Math.abs(p.y-last.y)<1.2&&i<r.length-1)return;d+=(last?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);if(last)sg.push(last.x,last.y,p.x,p.y);last=p});d+='Z'}
+      const dseg=(x,y)=>{let m=1e18;for(let i=0;i<sg.length;i+=4){const ax=sg[i],ay=sg[i+1],dx=sg[i+2]-ax,dy=sg[i+3]-ay,l=dx*dx+dy*dy;let t=l?((x-ax)*dx+(y-ay)*dy)/l:0;t=t<0?0:t>1?1:t;const ex=ax+t*dx-x,ey=ay+t*dy-y,q=ex*ex+ey*ey;if(q<m)m=q}return Math.sqrt(m)};
+      const pad=60,rx=x0-pad,ry=y0-pad,rw=x1-x0+2*pad,rh=y1-y0+2*pad,id=uid+'_'+k;
       const ma={maskUnits:'userSpaceOnUse',x:rx-R,y:ry-R,width:rw+2*R,height:rh+2*R};
-      // рваний край фронту (як реальна лінія зіткнення)
+      // рваний край фронту
       const f=mkEl('filter',{id:'cf'+id,filterUnits:'userSpaceOnUse',x:rx-R,y:ry-R,width:rw+2*R,height:rh+2*R});
       f.append(mkEl('feTurbulence',{type:'fractalNoise',baseFrequency:'.03',numOctaves:2,seed:k+4,result:'n'}),mkEl('feDisplacementMap',{in:'SourceGraphic',in2:'n',scale:16,xChannelSelector:'R',yChannelSelector:'G'}));
       const mask=mkEl('mask',{id:'cm'+id,...ma}),rmask=mkEl('mask',{id:'cr'+id,...ma});
-      const st={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','stroke-width':0};
-      const rv=mkEl('path',{...st,stroke:'#fff',filter:`url(#cf${id})`});
-      const g=mkEl('g',{filter:`url(#cf${id})`}),ro=mkEl('path',{...st,stroke:'#fff'}),ri=mkEl('path',{...st,stroke:'#000'});
+      const sty={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','stroke-width':0};
+      const rv=mkEl('path',{...sty,stroke:'#fff',filter:`url(#cf${id})`});
+      const g=mkEl('g',{filter:`url(#cf${id})`}),ro=mkEl('path',{...sty,stroke:'#fff'}),ri=mkEl('path',{...sty,stroke:'#000'});
       g.append(ro,ri);mask.appendChild(rv);rmask.appendChild(g);defs.append(f,mask,rmask);
       const layer=L.geoJSON(it.piece,{renderer:svgR,interactive:false,style:{fillColor:it.col,fillOpacity:S.o.op,color:S.o.b?S.o.bc:it.col,weight:S.o.b?S.o.bw:0,opacity:S.o.b?.9:0}}).addTo(map);
       layer.eachLayer(p=>{const e=p.getElement();if(e)e.setAttribute('mask','url(#cm'+id+')')});tmp.push(layer);
       if(S.o.fr){const band=L.geoJSON(it.piece,{renderer:svgR,interactive:false,style:{fillColor:'#fff',fillOpacity:.5,stroke:false}}).addTo(map);
         band.eachLayer(p=>{const e=p.getElement();if(e)e.setAttribute('mask','url(#cr'+id+')')});tmp.push(band)}
-      run.push({rv,ro,ri,R});
+      // прапорці-солдати: випадкові точки в шматку з відстанню до власного кордону
+      const fl=[];
+      if(S.o.fg&&sg.length){sampleIn(it.piece,70).forEach(c=>{const p=LP(c),e=mkEl('path',{d:FLAG,'stroke-width':1,'stroke-linejoin':'round',stroke:'#fff',fill:'#fff',visibility:'hidden'});fg.appendChild(e);fl.push({x:p.x,y:p.y,d:dseg(p.x,p.y),ph:Math.random()*6.3,el:e,c:''})})}
+      run.push({rv,ro,ri,R,fl,b:Math.max(14,R*.12),col:it.col,dcol:it.dcol||'#999'});
     });
+    svg.appendChild(fg);
     $('#progN').textContent=label;setProg(0);$('#prog').classList.add('show');$('#hint').classList.remove('show');
-    const T=Math.max(3500,Math.min(16000,Rm*18))*S.o.spd;t0=performance.now()+300;
+    const T=Math.max(minT||3500,Math.min(16000,Rm*18))*S.o.spd;t0=performance.now()+300;
     window._skip=()=>{t0=-1e9};map.once('zoomstart',onz);
     (function step(now){
       if(fin)return;const t=Math.max(0,Math.min(1,(now-t0)/T));
       const e=t>=1?1:Math.max(0,Math.min(1,t+.012*Math.sin(t*56.5))); // просування ривками
-      run.forEach(r=>{const w=2*r.R*e+.01;r.rv.setAttribute('stroke-width',w);r.ro.setAttribute('stroke-width',w+7);r.ri.setAttribute('stroke-width',Math.max(0,w-7))});
+      run.forEach(r=>{
+        const w=2*r.R*e+.01,Re=r.R*e;r.rv.setAttribute('stroke-width',w);r.ro.setAttribute('stroke-width',w+7);r.ri.setAttribute('stroke-width',Math.max(0,w-7));
+        if(t<1&&r.fl.length){let na=0,nd=0;
+          for(const s of r.fl){let col=null,dx=0,dy=0;
+            if(s.d<=Re&&s.d>=Re-r.b&&na<14){na++;col=r.col;dx=Math.sin(now/130+s.ph)*1.5;dy=Math.cos(now/170+s.ph)*1.2}
+            else if(s.d>Re&&s.d<=Re+r.b*.9&&nd<14){nd++;col=r.dcol;dx=Math.sin(now/55+s.ph)*3.2;dy=Math.cos(now/75+s.ph)*2.2} // захисники опираються
+            if(col){if(s.c!==col){s.el.setAttribute('fill',col);s.c=col}s.el.setAttribute('visibility','visible');s.el.setAttribute('transform','translate('+(s.x+dx).toFixed(1)+','+(s.y+dy).toFixed(1)+')')}
+            else s.el.setAttribute('visibility','hidden')}}
+        else if(r.fl.length&&t>=1)r.fl.forEach(s=>s.el.setAttribute('visibility','hidden'))});
       setProg(t);if(t<1)raf=requestAnimationFrame(step);else end()})(performance.now());
   }catch(err){console.error(err);end()}
 })}
-$('#skip').onclick=()=>{if(window._skip)window._skip()};
+$('#skip').onclick=doSkip;
 
 async function applyShape(shape,erase){
   const id=S.sel;if(busy||!id||!S.c[id])return;
@@ -595,18 +751,37 @@ async function applyShape(shape,erase){
     for(const k of allies(id)){if(!piece)break;const o=S.c[k];if(!o||!ov(bboxOf(piece),bboxOf(o.f)))continue;try{piece=turf.difference(piece,o.f)||null;skipped=true}catch(e){}}
     if(!piece){toast('Це територія союзника — захоплювати його не можна');return}
   }
-  const sb=bboxOf(piece),al=allies(id),nc=copy(S.c);let sel=S.sel;
+  const sb=bboxOf(piece),al=allies(id),nc=copy(S.c);let sel=S.sel;const victims=[];
   try{
     const c=nc[id];
-    if(!erase){c.f=clean(turf.union(c.f,piece));
-      for(const k in nc){if(k===id||al.has(k)||!ov(sb,bboxOf(nc[k].f)))continue;const dd=turf.difference(nc[k].f,piece);dd?nc[k].f=clean(dd):delete nc[k]}}
-    else{const dd=turf.difference(c.f,piece);if(dd)c.f=clean(dd);else{delete nc[id];sel=null}}
+    if(!erase){
+      for(const k in nc){if(k===id||al.has(k)||!ov(sb,bboxOf(nc[k].f)))continue;
+        const part=inter(nc[k].f,piece);if(!part||!part.geometry)continue;
+        victims.push({k,n:nc[k].n,part});
+        const dd=turf.difference(nc[k].f,piece);dd?nc[k].f=clean(dd):delete nc[k]}
+      c.f=clean(turf.union(c.f,piece));
+    }else{const dd=turf.difference(c.f,piece);if(dd)c.f=clean(dd);else{delete nc[id];sel=null}}
   }catch(e){toast('Не вдалося обробити виділення — спробуй простіше');return}
   const name=S.c[id].n,own=S.c[id].f,col=S.c[id].col;
+  // анімуємо лише чужу/вільну територію — своя не зникає і не заповнюється знову
+  let anim=null;
+  if(!erase){try{anim=turf.difference(piece,own)}catch(e){anim=piece}
+    if(!anim&&!victims.length){toast('Ця територія вже належить «'+name+'»');return}}
   if(skipped)toast('Територію союзників пропущено');
-  setBusy(true);
-  try{if(!erase)await capture([{piece,col,own}],'Наступ · '+name)}finally{
-    snap();S.c=nc;S.sel=sel;commit();setBusy(false)}
+  skipAll=false;setBusy(true);
+  try{
+    if(!erase&&anim){
+      const vAr=victims.reduce((s,v)=>s+areaOf(v.part),0),free=Math.max(0,areaOf(anim)-vAr);
+      if(victims.length)postNews(nsTake(name,victims.map(v=>v.n),fmtArea(vAr)),'war');
+      else postNews(nsFree(name,fmtArea(free)),'info');
+      const dcol=victims.length&&S.c[victims[0].k]?S.c[victims[0].k].col:'#9ca3af';
+      await capture([{piece:anim,col,dcol,own}],'Наступ · '+name,3500)}
+    else if(erase){postNews(nsErase(name,fmtArea(areaOf(piece))),'info')}
+  }finally{
+    snap();S.c=nc;S.sel=sel;
+    S.fl=cutFronts(S.fl,piece);
+    if(!erase)victims.forEach(v=>{if(S.c[v.k]){const g=sliver(v.part,S.c[v.k].f);if(g)S.fl.push({a:id,v:v.k,g,lat:midLat(g)})}});
+    commit();setBusy(false);skipAll=false}
 }
 
 // ---------- союзи та імперії ----------
@@ -632,19 +807,19 @@ $('#eOk').onclick=()=>{
   if(!empIds||busy)return;const name=$('#eName').value.trim();if(!name){toast('Введи назву імперії');return}
   const col=$('#eCol').value;
   if(Object.entries(S.c).some(([k,v])=>!empIds.includes(k)&&String(v.col).toLowerCase()===col.toLowerCase())){toast('Цей колір вже зайнятий іншою країною — обери інший');return}
-  snap();
+  snap();const names=empIds.map(i=>S.c[i].n);
   let g;
   try{g=empIds.map(i=>S.c[i].f).reduce((a,b)=>turf.union(a,b));g=clean(g)}
   catch(e){const co=[];empIds.forEach(i=>{const x=S.c[i].f.geometry;x.type==='Polygon'?co.push(x.coordinates):x.coordinates.forEach(c=>co.push(c))});g={type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:co}}}
   const nid='emp_'+Date.now();empIds.forEach(i=>delete S.c[i]);S.c[nid]={n:name,col,f:g};S.sel=nid;
-  commit();$('#emp').hidden=true;empIds=null;renderAl();fitTo(nid);toast('Імперію «'+name+'» створено')};
+  commit();$('#emp').hidden=true;empIds=null;renderAl();fitTo(nid);toast('Імперію «'+name+'» створено');postNews(nsEmpire(names,name),'info')};
 $('#bAl').onclick=()=>{closePops();renderAl();$('#emp').hidden=true;alBox.hidden=false};
 $('#alX').onclick=()=>{alBox.hidden=true};
 alBox.onclick=e=>{if(e.target===alBox)alBox.hidden=true};
 $('#alMk').onclick=()=>{
   const m=[...$('#alPick').querySelectorAll('input:checked')].map(i=>i.value);if(m.length<2){toast('Познач щонайменше дві країни');return}
   const n=$('#alName').value.trim()||'Союз '+(S.al.length+1);
-  snap();S.al.push({n,m});$('#alName').value='';commit();renderAl();openEmp(m,n);toast('Союз створено — можна створити з нього імперію')};
+  snap();S.al.push({n,m});$('#alName').value='';commit();renderAl();postNews(nsAlliance(m.map(i=>S.c[i].n),n),'info');openEmp(m,n)};
 
 // ---------- штучна війна ----------
 const warBox=$('#war');
@@ -657,53 +832,86 @@ function fillWar(){
 $('#bWar').onclick=()=>{closePops();if(busy)return;if(Object.keys(S.c).length<2){toast('Для війни потрібні щонайменше дві країни');return}fillWar();warBox.hidden=false};
 $('#wX').onclick=()=>{warBox.hidden=true};
 warBox.onclick=e=>{if(e.target===warBox)warBox.hidden=true};
-// наближена відстань у км (достатньо для оцінки глибини наступу)
+
 const dkm=(p,q)=>{const k=Math.cos((p[1]+q[1])*Math.PI/360)*111.2;return Math.hypot((p[0]-q[0])*k,(p[1]-q[1])*111.2)};
 const samp=(f,n)=>{const a=turf.coordAll(f),s=Math.max(1,Math.ceil(a.length/n));return a.filter((_,i)=>i%s===0)};
-function planPhase(att,def,fr){
-  const nc=copy(S.c),items=[],A=att.filter(i=>nc[i]);
-  for(const l of def){
-    if(!nc[l]||!A.length)continue;let rest=nc[l].f;
-    const lp=samp(rest,110),ap=A.flatMap(a=>samp(nc[a].f,160));let D=1;
-    for(const p of lp){let m=1e9;for(const q of ap){const d=dkm(p,q);if(d<m)m=d}if(m>D)D=m}
-    const dist=D*fr*1.03;
-    for(const a of A){
-      if(!rest)break;let piece=null;
-      try{const src=turf.simplify(nc[a].f,{tolerance:.05,highQuality:false});
-        const buf=turf.buffer(src,Math.max(1,dist),{units:'kilometers',steps:6});piece=inter(rest,buf)}
-      catch(e){piece=fr>=.5?rest:null}
-      if(!piece||!piece.geometry)continue;
-      items.push({piece,col:nc[a].col,own:nc[a].f});
-      nc[a].f=clean(turf.union(nc[a].f,piece));
-      try{rest=turf.difference(rest,piece)}catch(e){rest=null}
-    }
-    if(fr>=.999&&rest){const a=A[0];items.push({piece:rest,col:nc[a].col,own:nc[a].f});try{nc[a].f=clean(turf.union(nc[a].f,rest))}catch(e){}rest=null}
-    rest?nc[l].f=clean(rest):delete nc[l];
-  }
-  return{nc,items};
-}
+// Стан війни = набір «претензій»: атакувач a тримає частину ПОЧАТКОВОЇ землі захисника l
+// відстань для заданої частки площі беремо як квантиль відстаней випадкових точок захисника до атакуючих
+function reach(att,l,share,orig,memo){
+  const key='d|'+att.join()+'|'+l;let ds=memo.get(key);
+  if(!ds){let lp=sampleIn(orig[l].f,220);if(lp.length<6)lp=samp(orig[l].f,100);
+    const ap=att.flatMap(a=>samp(orig[a].f,600));
+    ds=lp.map(p=>{let m=1e9;for(const q of ap){const d=dkm(p,q);if(d<m)m=d}return m}).sort((x,y)=>x-y);memo.set(key,ds)}
+  if(share>=.999)return ds[ds.length-1]*1.08+5;
+  const i=Math.min(ds.length-1,Math.max(0,Math.ceil(share*ds.length)-1));return ds[i]*1.02+1}
+function bufOf(a,dist,orig,memo){
+  const key='b|'+a+'|'+Math.round(dist);let b=memo.get(key);
+  if(!b){let src=memo.get('s|'+a);if(!src){try{src=turf.simplify(orig[a].f,{tolerance:.05,highQuality:false})}catch(e){src=orig[a].f}memo.set('s|'+a,src)}
+    b=turf.buffer(src,Math.max(1,dist),{units:'kilometers',steps:6});memo.set(key,b)}
+  return b}
+function claimsFor(sp,orig,memo){
+  const out=[];if(!sp.att.length||sp.share<=.0005)return out;
+  for(const l of sp.def){if(!orig[l])continue;
+    const dist=reach(sp.att,l,sp.share,orig,memo);let rest=orig[l].f;
+    for(const a of sp.att){if(!rest)break;let piece=null;
+      try{piece=inter(rest,bufOf(a,dist,orig,memo))}catch(e){}
+      if(piece&&piece.geometry){out.push({a,l,g:clean(piece)});try{rest=turf.difference(rest,piece)}catch(e){rest=null}}}
+    if(rest&&sp.share>=.999){const k=out.find(x=>x.l===l&&x.a===sp.att[0]);
+      if(k){try{k.g=clean(turf.union(k.g,rest))}catch(e){out.push({a:sp.att[0],l,g:clean(rest)})}}else out.push({a:sp.att[0],l,g:clean(rest)})}}
+  return out}
+function landAt(orig,claims,c){
+  let f=orig[c]?orig[c].f:null;
+  for(const k of claims)if(k.l===c){try{f=f&&turf.difference(f,k.g)}catch(e){}}
+  for(const k of claims)if(k.a===c){try{f=f?turf.union(f,k.g):k.g}catch(e){}}
+  return f?clean(f):null}
+function transition(prev,next,orig){
+  const items=[],pl={},land=c=>pl[c]!==undefined?pl[c]:(pl[c]=landAt(orig,prev,c)),col=c=>orig[c].col;
+  const defs=[...new Set(prev.concat(next).map(k=>k.l))];
+  for(const l of defs){
+    const P=prev.filter(k=>k.l===l),N=next.filter(k=>k.l===l);
+    for(const n of N){const o=P.find(k=>k.a===n.a);let g=n.g;if(o){try{g=turf.difference(n.g,o.g)}catch(e){}}
+      if(g&&areaOf(g)>1e6)items.push({piece:g,col:col(n.a),dcol:col(l),own:land(n.a)})}
+    for(const p of P){let g=p.g;for(const n of N){if(!g)break;try{g=turf.difference(g,n.g)}catch(e){}}
+      if(g&&areaOf(g)>1e6)items.push({piece:g,col:col(l),dcol:col(p.a),own:land(l)})}}
+  return items}
 $('#wGo').onclick=async()=>{
   if(busy)return;
   const A=[...$('#wA').querySelectorAll('input:checked')].map(i=>i.value),B=[...$('#wB').querySelectorAll('input:checked')].map(i=>i.value);
   if(!A.length||!B.length){toast('Обери країни в обох сторонах');return}
   for(const a of A)for(const b of B)if(allies(a).has(b)){toast('Союзники не можуть воювати: '+S.c[a].n+' і '+S.c[b].n);return}
   const win=$('#wWin').value,scn=$('#wScn').value,e=+$('#wExt').value,W=win==='A'?A:B,Lo=win==='A'?B:A;
-  const ph=scn==='easy'?[[W,Lo,e]]
-    :scn==='hard'?[[W,Lo,e*.45],[Lo,W,.12],[W,Lo,e*.8],[W,Lo,e]]
-    :[[Lo,W,.4],[Lo,W,.55],[W,Lo,.5],[W,Lo,e]];
-  warBox.hidden=true;snap();setBusy(true,'Війна');
+  const sp=(att,def,share,m)=>({att,def,share,m});let ph;
+  if(scn==='easy')ph=[sp(W,Lo,e,'start')];
+  else if(scn==='hard'){const sh=[.14,.09,.3,.23,.47,.4,.64,.57,.8,.74,1];
+    ph=sh.map((s,i)=>sp(W,Lo,s*e,i===0?'start':s<sh[i-1]?(i%4===1?'ret':''):(i%2===0?'adv':'')))}
+  else ph=[sp(Lo,W,.12,'start'),sp(Lo,W,.25,'loss'),sp(Lo,W,.15,'ret'),sp([],[],0,'turn'),sp(W,Lo,e*.5,'adv'),sp(W,Lo,e,'')];
+  warBox.hidden=true;snap();skipAll=false;setBusy(true,'Війна');
+  const orig=copy(S.c),memo=new Map(),parts=[...new Set(A.concat(B))],N=ids=>ids.map(i=>orig[i].n);
+  let prev=[];const last=ph.length-1;
   try{
-    for(const [att,def,fr] of ph){
-      const p=planPhase(att,def,fr);if(!p.items.length)continue;
-      const lab='Фронт · '+att.filter(i=>S.c[i]).map(i=>S.c[i].n).join(', ');
-      await capture(p.items,lab);S.c=p.nc;commit();await sleep(S.o.spd?500:0)}
+    for(let i=0;i<=last;i++){
+      if(skipAll&&i>0&&i<last)continue;
+      const s=ph[i],next=claimsFor(s,orig,memo),items=skipAll?[]:transition(prev,next,orig);
+      if(s.m==='start')postNews(nsInvade(N(s.att),N(s.def)),'war');
+      else if(s.m==='adv')postNews(nsProgress(N(s.att),N(s.def),Math.round(s.share*100)),'war');
+      else if(s.m==='ret')postNews(nsCounter(N(s.def),N(s.att)),'war');
+      else if(s.m==='loss')postNews(nsLoss(N(s.att),N(s.def)),'war');
+      else if(s.m==='turn')postNews(nsTurn(N(W),N(Lo)),'war');
+      if(items.length)await capture(items,(s.att.length?'Фронт · '+N(s.att).join(', '):'Відступ ворога'),2200);
+      const nc=copy(S.c);parts.forEach(c=>{const f=landAt(orig,next,c);if(f)nc[c]={...orig[c],f};else delete nc[c]});
+      S.c=nc;commit();prev=next;
+      if(!skipAll&&S.o.spd)await sleep(400)}
+    // лінії фронту між завойованим і залишком країни
+    S.fl=S.fl.filter(f=>!parts.includes(f.a)&&!parts.includes(f.v));
+    prev.forEach(k=>{if(S.c[k.l]){const g=sliver(k.g,S.c[k.l].f);if(g)S.fl.push({a:k.a,v:k.l,g,lat:midLat(g)})}});
+    postNews(nsEnd(N(W),N(Lo),e),'war');
     toast('Війну завершено');
   }catch(err){console.error(err);toast('Під час війни сталася помилка')}
-  finally{setBusy(false);commit()}
+  finally{setBusy(false);skipAll=false;commit()}
 };
 
 // ---------- start ----------
-applyO();render();loadWorld();
+applyO();render();renderNews();loadWorld();loadCities();
 </script>
 </body>
 </html>
