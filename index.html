@@ -195,9 +195,6 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
 <div id="pSet" class="glass pop">
  <h4>Мапа</h4>
  <div class="seg" id="sMs"><button data-v="street">Google+</button><button data-v="none">Без мапи</button></div>
- <div class="row"><span>Назви міст (мої)</span><button class="tg" id="sL" role="switch"></button></div>
- <div class="row"><span>Реальні кордони світу</span><button class="tg" id="sRb" role="switch"></button></div>
- <div class="row"><span>Точні кордони (10m, ~25 МБ)</span><button class="tg" id="sHq" role="switch"></button></div>
  <h4>Країни</h4>
  <div class="row"><span>Заливка прапорами країн</span><button class="tg" id="sFf" role="switch"></button></div>
  <div class="seg" id="sFm"><button data-v="one">Один прапор</button><button data-v="tile">Плиткою</button></div>
@@ -302,7 +299,7 @@ const NE='https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojso
 const URL50=[NE+'ne_50m_admin_0_countries.geojson',NER+'ne_50m_admin_0_countries.geojson',NE+'ne_110m_admin_0_countries.geojson','https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json'];
 const URL10=[NE+'ne_10m_admin_0_countries.geojson',NER+'ne_10m_admin_0_countries.geojson'];
 const CITY_URLS=[NE+'ne_10m_populated_places_simple.geojson',NER+'ne_10m_populated_places_simple.geojson'];
-const D={ms:'street',b:1,bw:1.25,bc:'#e2e8f0',op:.72,l:1,rb:0,hq:0,cl:0,ff:0,fm:'one',fl:1,fw:10,fc:'#9ca3af',spd:1,fr:1,fg:1,ac:'#2dd4bf'};
+const D={ms:'street',b:1,bw:1.25,bc:'#e2e8f0',op:.72,l:0,rb:0,hq:0,cl:0,ff:0,fm:'one',fl:1,fw:10,fc:'#9ca3af',spd:1,fr:1,fg:1,ac:'#2dd4bf'};
 let S={c:{},o:{...D},al:[],fl:[],news:[],sel:null},undo=[],redo=[],mode='hand',busy=false,wDis=false,dirty=false,world=null,worldById=new Map(),baseL=null,unread=0,skipAll=false,cities=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
@@ -326,8 +323,9 @@ function warn(m){const w=$('#warn');w.innerHTML=m;w.style.display='block'}
 // ---------- map ----------
 const map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:18,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,worldCopyJump:true}).setView([49,31],5);
 L.control.zoom({position:'topright'}).addTo(map);
-const googlePlus=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
- subdomains:'abcd',maxZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'
+// Google+-подібна карта без CARTO API key і без водяних знаків CARTO.
+const googlePlus=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{
+ maxZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'Tiles © Esri'
 });
 function applyMapStyle(){
  const ms=S.o.ms==='none'?'none':'street';
@@ -600,7 +598,7 @@ map.on('zoomend',()=>{drawNames();updFw();applyFlags()});
 async function loadCities(){
  for(const u of CITY_URLS){try{const r=await fetch(u);if(r.ok){const j=await r.json();
   cities=j.features.map(f=>{const p=f.properties||{};return{n:p.name||p.NAME||p.nameascii,ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],pop:+(p.pop_max||p.POP_MAX||p.pop_min||0)}}).filter(c=>c.n).sort((a,b)=>b.pop-a.pop);updCities();break}}catch(e){}}}
-let ct;function updCities(){clearTimeout(ct);ct=setTimeout(()=>{CIT.clearLayers();if(!S.o.l||!cities.length)return;
+let ct;function updCities(){clearTimeout(ct);ct=setTimeout(()=>{CIT.clearLayers();return;
  const z=map.getZoom(),min=z<3?5e6:z<4?2.5e6:z<5?1e6:z<6?5e5:z<7?2e5:z<8?8e4:z<9?3e4:z<10?1e4:0,bd=map.getBounds().pad(.1);let n=0;
  for(const c of cities){if(c.pop<min)break;if(!bd.contains(c.ll))continue;
   const el=document.createElement('div');el.className='cl';el.innerHTML='<i></i><span></span>';el.lastChild.textContent=c.n;if(c.pop>3e6)el.lastChild.style.fontSize='13.5px';
@@ -646,11 +644,11 @@ function updHint(){
 
 // ---------- налаштування ----------
 const tgl=(el,v)=>{el.classList.toggle('on',!!v);el.setAttribute('aria-checked',!!v)};
-const TGS=[['sL','l'],['sRb','rb'],['sHq','hq'],['sB','b'],['sFf','ff'],['sFl','fl'],['sFr','fr'],['sFg','fg']];
+const TGS=[['sB','b'],['sFf','ff'],['sFl','fl'],['sFr','fr'],['sFg','fg']];
 function applyO(){
   const o=S.o;
   o.ms=o.ms==='none'?'none':'street';
-  o.cl=0;
+  o.l=0;o.rb=0;o.hq=0;o.cl=0;
   TGS.forEach(([i,k])=>tgl($('#'+i),o[k]));
   $('#sBw').value=o.bw;$('#sBc').value=toHex(o.bc);$('#sOp').value=o.op;$('#sAc').value=toHex(o.ac);$('#sFw').value=o.fw;$('#sFc').value=toHex(o.fc);$('#sFwV').textContent=o.fw+' км';
   document.querySelectorAll('#sSpd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+o.spd));
@@ -1085,7 +1083,7 @@ $('#wGo').onclick=async()=>{
 };
 
 // ---------- start ----------
-applyO();render();renderNews();loadWorld();loadCities();
+applyO();render();renderNews();loadWorld();
 </script>
 </body>
 </html>
