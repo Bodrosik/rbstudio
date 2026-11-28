@@ -132,7 +132,6 @@ select.tin option{background:#10141f}
 .clw{background:none!important;border:0!important;pointer-events:none}
 .cl i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65)}
 .cl span{position:absolute;left:6px;top:-8px;white-space:nowrap;font:600 11.5px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
-text.clab{fill:#fff;stroke:rgba(0,0,0,.78);stroke-linejoin:round;paint-order:stroke;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;letter-spacing:.06em;pointer-events:none}
 path.cty{transition:fill-opacity .4s,stroke-opacity .4s}
 path.cty.new{animation:cf .6s ease-out backwards}
 path.cty.out{fill-opacity:0;stroke-opacity:0}
@@ -195,12 +194,11 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
 
 <div id="pSet" class="glass pop">
  <h4>Мапа</h4>
- <div class="seg" id="sMs"><button data-v="none">Без мапи</button><button data-v="sat">Супутник</button><button data-v="satlab">Супутник + назви</button><button data-v="street">Як Google</button></div>
+ <div class="seg" id="sMs"><button data-v="street">Google+</button><button data-v="none">Без мапи</button></div>
  <div class="row"><span>Назви міст (мої)</span><button class="tg" id="sL" role="switch"></button></div>
  <div class="row"><span>Реальні кордони світу</span><button class="tg" id="sRb" role="switch"></button></div>
  <div class="row"><span>Точні кордони (10m, ~25 МБ)</span><button class="tg" id="sHq" role="switch"></button></div>
  <h4>Країни</h4>
- <div class="row"><span>Назви країн (по формі країни)</span><button class="tg" id="sCl" role="switch"></button></div>
  <div class="row"><span>Заливка прапорами країн</span><button class="tg" id="sFf" role="switch"></button></div>
  <div class="seg" id="sFm"><button data-v="one">Один прапор</button><button data-v="tile">Плиткою</button></div>
  <div class="row"><span>Прозорість заливки</span><input type="range" id="sOp" min=".2" max="1" step=".02"></div>
@@ -304,7 +302,7 @@ const NE='https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojso
 const URL50=[NE+'ne_50m_admin_0_countries.geojson',NER+'ne_50m_admin_0_countries.geojson',NE+'ne_110m_admin_0_countries.geojson','https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json'];
 const URL10=[NE+'ne_10m_admin_0_countries.geojson',NER+'ne_10m_admin_0_countries.geojson'];
 const CITY_URLS=[NE+'ne_10m_populated_places_simple.geojson',NER+'ne_10m_populated_places_simple.geojson'];
-const D={ms:'sat',b:1,bw:1.25,bc:'#e2e8f0',op:.72,l:1,rb:0,hq:0,cl:1,ff:0,fm:'one',fl:1,fw:10,fc:'#9ca3af',spd:1,fr:1,fg:1,ac:'#2dd4bf'};
+const D={ms:'street',b:1,bw:1.25,bc:'#e2e8f0',op:.72,l:1,rb:0,hq:0,cl:0,ff:0,fm:'one',fl:1,fw:10,fc:'#9ca3af',spd:1,fr:1,fg:1,ac:'#2dd4bf'};
 let S={c:{},o:{...D},al:[],fl:[],news:[],sel:null},undo=[],redo=[],mode='hand',busy=false,wDis=false,dirty=false,world=null,worldById=new Map(),baseL=null,unread=0,skipAll=false,cities=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
@@ -328,21 +326,15 @@ function warn(m){const w=$('#warn');w.innerHTML=m;w.style.display='block'}
 // ---------- map ----------
 const map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:18,zoomSnap:.25,zoomDelta:.5,preferCanvas:true,worldCopyJump:true}).setView([49,31],5);
 L.control.zoom({position:'topright'}).addTo(map);
-map.createPane('labs');map.getPane('labs').style.zIndex=625;map.getPane('labs').style.pointerEvents='none';
-const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,maxNativeZoom:17,keepBuffer:2,updateWhenIdle:true,attribution:'Imagery © Esri'});
-const street=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,keepBuffer:2,updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'});
-// Прозорий шар підписів, який читається і поверх супутникових знімків.
-const labDark=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,keepBuffer:3,pane:'labs',updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'});
-const labLight=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,keepBuffer:3,pane:'labs',updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'});
-let curMs=null;
+const googlePlus=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+ subdomains:'abcd',maxZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'© OpenStreetMap © CARTO'
+});
 function applyMapStyle(){
-  const ms=S.o.ms;
-  document.body.classList.toggle('nomap',ms==='none');
-  [sat,street,labDark,labLight].forEach(l=>{if(map.hasLayer(l))map.removeLayer(l)});
-  curMs=ms;
-  if(ms==='sat'||ms==='satlab')sat.addTo(map);
-  if(ms==='satlab')labDark.addTo(map);
-  if(ms==='street'){street.addTo(map);labLight.addTo(map)}
+ const ms=S.o.ms==='none'?'none':'street';
+ S.o.ms=ms;
+ document.body.classList.toggle('nomap',ms==='none');
+ if(map.hasLayer(googlePlus))map.removeLayer(googlePlus);
+ if(ms==='street')googlePlus.addTo(map);
 }
 const grp=L.layerGroup().addTo(map),frg=L.layerGroup().addTo(map),CIT=L.layerGroup().addTo(map);
 const svgR=L.svg({padding:.5});svgR.addTo(map);
@@ -452,13 +444,18 @@ function warNews(ph,W,Lo,e,N){
 function updBadge(){const b=$('#bdg');b.hidden=!unread;b.textContent=unread>9?'9+':unread}
 function renderNews(){const b=$('#nList');b.innerHTML='';
  if(!S.news.length){b.innerHTML='<div class="empty">Новин поки немає. Захопи територію або почни війну — і тут з’являться повідомлення.</div>';return}
- S.news.forEach(n=>{const d=document.createElement('div');d.className='nw'+(n.k==='war'?' war':'');const s=document.createElement('small'),p=document.createElement('div');
+ const items=[...S.news].sort((a,z)=>{
+  if(a.batch&&z.batch&&a.batch===z.batch)return(a.step||0)-(z.step||0);
+  return(z.ts||0)-(a.ts||0);
+ });
+ items.forEach(n=>{const d=document.createElement('div');d.className='nw'+(n.k==='war'?' war':'');const s=document.createElement('small'),p=document.createElement('div');
   s.textContent=new Date(n.ts).toLocaleTimeString('uk',{hour:'2-digit',minute:'2-digit'})+(n.k==='war'?' · ВІЙНА':' · НОВИНИ');p.textContent=n.t;d.append(s,p);b.appendChild(d)})}
 function postNews(t,k){S.news.unshift({t,ts:Date.now(),k:k||'info'});if(S.news.length>80)S.news.length=80;
  if($('#pNews').classList.contains('open'))renderNews();else{unread++;updBadge();toast('📰 '+t)}save()}
 // пакет новин: зверху оголошення, під ним одразу всі наступні повідомлення по порядку
-function postBatch(list,k){if(!list.length)return;const base=Date.now();
- S.news=list.map((t,i)=>({t,ts:base+i*1000,k:k||'info'})).concat(S.news).slice(0,80);
+function postBatch(list,k){if(!list.length)return;const base=Date.now(),batch='war-'+base;
+ const entries=list.map((t,i)=>({t,ts:base+i*1000,k:k||'info',batch,step:i}));
+ S.news=entries.concat(S.news).slice(0,80);
  if($('#pNews').classList.contains('open'))renderNews();else{unread+=list.length;updBadge();toast('📰 '+list[0])}save()}
 $('#bNews').addEventListener('click',()=>{unread=0;updBadge();renderNews()});
 $('#nClr').onclick=()=>{S.news=[];renderNews();save()};
@@ -501,8 +498,20 @@ $('#bClr').onclick=()=>{if(Object.keys(S.c).length&&confirm('Видалити в
 
 // ---------- прапори ----------
 const flagUrl=c=>'https://flagcdn.com/'+c+'.svg';
-const A3FC={FRA:'fr',NOR:'no',KOS:'xk',TWN:'tw'};
-function flagCode(p){if(A3FC[p.ADM0_A3])return A3FC[p.ADM0_A3];const c=[p.ISO_A2_EH,p.ISO_A2,p.WB_A2].find(x=>x&&/^[A-Za-z]{2}$/.test(x));return c?c.toLowerCase():null}
+// Повна таблиця ISO-3 -> ISO-2: потрібна для Natural Earth, де в частини країн ISO_A2 = -99.
+const A3FC={ABW:'aw',AFG:'af',AGO:'ao',AIA:'ai',ALA:'ax',ALB:'al',AND:'ad',ARE:'ae',ARG:'ar',ARM:'am',ASM:'as',ATA:'aq',ATF:'tf',ATG:'ag',AUS:'au',AUT:'at',AZE:'az',BDI:'bi',BEL:'be',BEN:'bj',BES:'bq',BFA:'bf',BGD:'bd',BGR:'bg',BHR:'bh',BHS:'bs',BIH:'ba',BLM:'bl',BLR:'by',BLZ:'bz',BMU:'bm',BOL:'bo',BRA:'br',BRB:'bb',BRN:'bn',BTN:'bt',BUR:'mm',BVT:'bv',BWA:'bw',CAF:'cf',CAN:'ca',CCK:'cc',CHE:'ch',CHL:'cl',CHN:'cn',CIV:'ci',CMR:'cm',COD:'cd',COG:'cg',COK:'ck',COL:'co',COM:'km',CPV:'cv',CRI:'cr',CUB:'cu',CUW:'cw',CXR:'cx',CYM:'ky',CYN:'cy',CYP:'cy',CZE:'cz',DEU:'de',DJI:'dj',DMA:'dm',DNK:'dk',DOM:'do',DZA:'dz',ECU:'ec',EGY:'eg',ERI:'er',ESH:'eh',ESP:'es',EST:'ee',ETH:'et',EUU:'eu',FIN:'fi',FJI:'fj',FLK:'fk',FRA:'fr',FRO:'fo',FSM:'fm',GAB:'ga',GBR:'gb',GEO:'ge',GER:'de',GFR:'de',GGY:'gg',GHA:'gh',GIB:'gi',GIN:'gn',GLP:'gp',GMB:'gm',GNB:'gw',GNQ:'gq',GRC:'gr',GRD:'gd',GRL:'gl',GTM:'gt',GUF:'gf',GUM:'gu',GUY:'gy',HKG:'hk',HMD:'hm',HND:'hn',HRV:'hr',HTI:'ht',HUN:'hu',IDN:'id',IMN:'im',IND:'in',IOT:'io',IRL:'ie',IRN:'ir',IRQ:'iq',ISL:'is',ISR:'il',ITA:'it',JAM:'jm',JEY:'je',JOR:'jo',JPN:'jp',KAZ:'kz',KEN:'ke',KGZ:'kg',KHM:'kh',KIR:'ki',KNA:'kn',KOR:'kr',KOS:'xk',KWT:'kw',LAO:'la',LBN:'lb',LBR:'lr',LBY:'ly',LCA:'lc',LIE:'li',LKA:'lk',LSO:'ls',LTU:'lt',LUX:'lu',LVA:'lv',MAC:'mo',MAF:'mf',MAR:'ma',MCO:'mc',MDA:'md',MDG:'mg',MDV:'mv',MEX:'mx',MHL:'mh',MKD:'mk',MLI:'ml',MLT:'mt',MMR:'mm',MNC:'mc',MNE:'me',MNG:'mn',MNP:'mp',MOZ:'mz',MRT:'mr',MSR:'ms',MTQ:'mq',MUS:'mu',MWI:'mw',MYS:'my',MYT:'yt',NAM:'na',NCL:'nc',NER:'ne',NFK:'nf',NGA:'ng',NIC:'ni',NIU:'nu',NLD:'nl',NOR:'no',NPL:'np',NRU:'nr',NZL:'nz',OMN:'om',PAK:'pk',PAN:'pa',PCN:'pn',PER:'pe',PHL:'ph',PLW:'pw',PNG:'pg',POL:'pl',PRI:'pr',PRK:'kp',PRT:'pt',PRY:'py',PSE:'ps',PYF:'pf',QAT:'qa',REU:'re',ROM:'ro',ROU:'ro',RUS:'ru',RWA:'rw',SAH:'eh',SAU:'sa',SDN:'sd',SDS:'ss',SEN:'sn',SGP:'sg',SGS:'gs',SHN:'sh',SJM:'sj',SLB:'sb',SLE:'sl',SLV:'sv',SMR:'sm',SOL:'so',SOM:'so',SPM:'pm',SRB:'rs',SSD:'ss',STP:'st',SUR:'sr',SVK:'sk',SVN:'si',SWE:'se',SWZ:'sz',SXM:'sx',SYC:'sc',SYR:'sy',TCA:'tc',TCD:'td',TGO:'tg',THA:'th',TJK:'tj',TKL:'tk',TKM:'tm',TLS:'tl',TMP:'tl',TON:'to',TTO:'tt',TUN:'tn',TUR:'tr',TUV:'tv',TWN:'tw',TZA:'tz',UGA:'ug',UKR:'ua',UMI:'um',URY:'uy',USA:'us',UZB:'uz',VAT:'va',VCT:'vc',VEN:'ve',VGB:'vg',VIR:'vi',VNM:'vn',VUT:'vu',WLF:'wf',WSM:'ws',YEM:'ye',ZAF:'za',ZAR:'cd',ZMB:'zm',ZWE:'zw'};
+const NAMEFC={
+ 'kosovo':'xk','taiwan':'tw','northern cyprus':'cy','somaliland':'so',
+ 'france':'fr','norway':'no'
+};
+function flagCode(p){
+ const two=[p.ISO_A2_EH,p.ISO_A2,p.WB_A2].find(x=>x&&/^[A-Za-z]{2}$/.test(x)&&x!=='-99');
+ if(two)return two.toLowerCase();
+ const three=[p.ISO_A3_EH,p.ISO_A3,p.ADM0_A3,p.SOV_A3].find(x=>x&&/^[A-Za-z]{3}$/.test(x)&&A3FC[x.toUpperCase()]);
+ if(three)return A3FC[three.toUpperCase()];
+ const nm=String(p.NAME_EN||p.NAME||p.ADMIN||'').toLowerCase();
+ return NAMEFC[nm]||null;
+}
 function fcode(id,src){const c=(src||S.c)[id];if(!c)return null;if(c.fc)return c.fc;const w=worldById.get(id);return(w&&w._fc)||null}
 const PT=new Map();let ptN=0;
 // візерунок-прапор для країни (розмір береться з рамки країни; під час війни рамка заморожена)
@@ -584,77 +593,7 @@ function labelGeom(f){
    res={pts:sm,ends:run.map(s=>[s.a,s.b])}}
  }catch(e){}
  LG.set(f,res);return res}
-function drawNames(){
- const sv=svgR._container;if(!sv)return;
- if(lg.parentNode!==sv)sv.appendChild(lg);
- while(lg.firstChild)lg.removeChild(lg.firstChild);
- if(!S.o.cl)return;
-
- let n=0;
- // Резервний підпис: якщо для складної/острівної геометрії не вдалося
- // побудувати криву, ставимо назву в гарантовано внутрішню точку країни.
- function fallbackName(c){
-  try{
-   const pt=turf.pointOnFeature(c.f).geometry.coordinates;
-   const b=bboxOf(c.f);
-   const a=map.latLngToLayerPoint([b[3],b[0]]);
-   const z=map.latLngToLayerPoint([b[1],b[2]]);
-   const w=Math.abs(z.x-a.x),h=Math.abs(z.y-a.y);
-   if(w<25||h<12)return;
-   const p=map.latLngToLayerPoint([pt[1],pt[0]]);
-   const fs=Math.min(18,Math.max(8,Math.min(w/(Math.max(4,c.n.length)*.68),h*.42)));
-   if(fs<7)return;
-   const tx=svgEl('text',{
-    'class':'clab',
-    'text-anchor':'middle',
-    'dominant-baseline':'central',
-    x:p.x.toFixed(1),
-    y:p.y.toFixed(1)
-   });
-   tx.textContent=c.n.toLocaleUpperCase('uk');
-   tx.style.fontSize=fs.toFixed(1)+'px';
-   tx.style.strokeWidth=(fs*.16).toFixed(1)+'px';
-   lg.appendChild(tx);
-  }catch(e){}
- }
-
- for(const id in S.c){
-  const c=S.c[id],gm=labelGeom(c.f);
-  if(!gm){fallbackName(c);continue}
-
-  const P=gm.pts.map(p=>map.latLngToLayerPoint([p[1],p[0]]));
-  let len=0;
-  for(let i=1;i<P.length;i++)len+=P[i].distanceTo(P[i-1]);
-  let wm=1e9;
-  gm.ends.forEach(e=>{
-   wm=Math.min(wm,map.latLngToLayerPoint([e[0][1],e[0][0]]).distanceTo(map.latLngToLayerPoint([e[1][1],e[1][0]])))
-  });
-  if(len<24||wm<9){fallbackName(c);continue}
-
-  const pid='lp'+(n++),
-   path=svgEl('path',{id:pid,fill:'none',stroke:'none',d:'M'+P.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')}),
-   tx=svgEl('text',{'class':'clab','text-anchor':'middle',dy:'.35em'}),
-   tp=svgEl('textPath',{startOffset:'50%'});
-  tp.setAttribute('href','#'+pid);
-  tp.setAttributeNS(XL,'xlink:href','#'+pid);
-  tp.textContent=c.n.toLocaleUpperCase('uk');
-  tx.appendChild(tp);
-  tx.style.fontSize='100px';
-  lg.append(path,tx);
-
-  let w100=0;
-  try{w100=tx.getComputedTextLength()}catch(e){}
-  if(!w100)w100=c.n.length*72;
-  const fs=Math.min(34,len*.92/w100*100,wm*.62);
-  if(fs<8){
-   lg.removeChild(path);lg.removeChild(tx);
-   fallbackName(c);
-   continue;
-  }
-  tx.style.fontSize=fs.toFixed(1)+'px';
-  tx.style.strokeWidth=(fs*.13).toFixed(1)+'px';
- }
-}
+function drawNames(){}
 map.on('zoomend',()=>{drawNames();updFw();applyFlags()});
 
 // підписи міст (без країн і кордонів)
@@ -707,9 +646,11 @@ function updHint(){
 
 // ---------- налаштування ----------
 const tgl=(el,v)=>{el.classList.toggle('on',!!v);el.setAttribute('aria-checked',!!v)};
-const TGS=[['sL','l'],['sRb','rb'],['sHq','hq'],['sB','b'],['sCl','cl'],['sFf','ff'],['sFl','fl'],['sFr','fr'],['sFg','fg']];
+const TGS=[['sL','l'],['sRb','rb'],['sHq','hq'],['sB','b'],['sFf','ff'],['sFl','fl'],['sFr','fr'],['sFg','fg']];
 function applyO(){
   const o=S.o;
+  o.ms=o.ms==='none'?'none':'street';
+  o.cl=0;
   TGS.forEach(([i,k])=>tgl($('#'+i),o[k]));
   $('#sBw').value=o.bw;$('#sBc').value=toHex(o.bc);$('#sOp').value=o.op;$('#sAc').value=toHex(o.ac);$('#sFw').value=o.fw;$('#sFc').value=toHex(o.fc);$('#sFwV').textContent=o.fw+' км';
   document.querySelectorAll('#sSpd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+o.spd));
