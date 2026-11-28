@@ -661,10 +661,9 @@ function applyO(){
   applyFlags();renderFronts();drawNames();updCities();
 }
 const setO=(k,v)=>{S.o[k]=v;if(k==='fw'){$('#sFwV').textContent=v+' км';updFw()}else applyO();save()};
-TGS.forEach(([i,k])=>{if(k!=='hq')$('#'+i).onclick=()=>setO(k,S.o[k]?0:1)});
-$('#sHq').onclick=()=>{setO('hq',S.o.hq?0:1);loadWorld()};
-$('#sBw').oninput=e=>setO('bw',+e.target.value);
-$('#sBc').oninput=e=>setO('bc',e.target.value);
+TGS.forEach(([i,k])=>{const el=$('#'+i);if(el)el.onclick=()=>setO(k,S.o[k]?0:1)});
+if($('#sBw'))$('#sBw').oninput=e=>setO('bw',+e.target.value);
+if($('#sBc'))$('#sBc').oninput=e=>setO('bc',e.target.value);
 $('#sOp').oninput=e=>setO('op',+e.target.value);
 $('#sAc').oninput=e=>setO('ac',e.target.value);
 $('#sFw').oninput=e=>setO('fw',+e.target.value);
