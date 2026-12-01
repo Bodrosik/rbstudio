@@ -7,7 +7,7 @@
 <title>GeoMap — редактор карти світу</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--bg:#0a0d16;--g:rgba(14,18,30,.86);--g2:rgba(255,255,255,.05);--g3:rgba(255,255,255,.1);--line:rgba(148,163,184,.18);--tx:#eef1fa;--mut:#9aa3bd;--ac:#2dd4bf;--danger:#fb7185;--grad:linear-gradient(135deg,var(--ac),#3b82f6);--r:16px;--sh:0 12px 34px rgba(0,0,0,.45);--ease:cubic-bezier(.2,.8,.2,1)}
+:root{--bg:#0a0d16;--g:rgba(14,18,30,.86);--g2:rgba(255,255,255,.05);--g3:rgba(255,255,255,.1);--line:rgba(148,163,184,.18);--tx:#eef1fa;--mut:#9aa3bd;--ac:#2dd4bf;--danger:#fb7185;--grad:linear-gradient(135deg,var(--ac),#3bФ82f6);--r:16px;--sh:0 12px 34px rgba(0,0,0,.45);--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
@@ -202,13 +202,8 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
  <div class="row"><span>Кордони країн</span><button class="tg" id="sB" role="switch"></button></div>
  <div class="row"><span>Товщина кордону</span><input type="range" id="sBw" min=".5" max="4" step=".25"></div>
  <div class="row"><span>Колір кордону</span><input type="color" id="sBc"></div>
- <h4>Лінія фронту</h4>
- <div class="row"><span>Показувати лінію фронту</span><button class="tg" id="sFl" role="switch"></button></div>
- <div class="row"><span>Товщина: <b id="sFwV"></b></span><input type="range" id="sFw" min="1" max="50" step="1"></div>
- <div class="row"><span>Колір лінії</span><input type="color" id="sFc"></div>
  <h4>Анімація війни</h4>
  <div class="seg" id="sSpd"><button data-v="0">Миттєво</button><button data-v=".5">Швидко</button><button data-v="1">Звичайно</button><button data-v="2">Повільно</button></div>
- <div class="row"><span>Світла смуга фронту</span><button class="tg" id="sFr" role="switch"></button></div>
  <div class="row"><span>Прапорці-солдати (прапори країн)</span><button class="tg" id="sFg" role="switch"></button></div>
  <h4>Інтерфейс</h4>
  <div class="row"><span>Акцентний колір</span><input type="color" id="sAc"></div>
@@ -271,7 +266,7 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
 
 <div id="war" class="modal" hidden><div class="box glass">
  <h3><svg class="i" style="color:var(--danger)"><use href="#i-sword"/></svg>Штучна війна</h3>
- <p>Обери сторони (1×1, 2×2, 2×1 тощо), переможця і характер бою. Фронт просувається поступово.</p>
+ <p>Обери сторони (1×1, 2×2, 2×1 тощо), переможця і характер бою. Території переходять під контроль поступово.</p>
  <div class="cols">
   <div><b>Сторона А</b><div class="pick" id="wA"></div></div>
   <div><b>Сторона Б</b><div class="pick" id="wB"></div></div>
@@ -280,7 +275,7 @@ body.busy #top,body.busy #dock,body.busy #rail{pointer-events:none;opacity:.7}
   <label class="fld">Переможець<select class="tin" id="wWin"><option value="A">Сторона А</option><option value="B">Сторона Б</option></select></label>
   <label class="fld">Хід бою<select class="tin" id="wScn">
    <option value="easy">Легка перемога — спокійно йдуть до цілі</option>
-   <option value="hard">Важка війна — фронт рухається вперед, інколи трохи відкочується</option>
+   <option value="hard">Важка війна — наступ із можливими відступами</option>
    <option value="comeback">Поразка і камбек — втрата 25% країни, потім камбек до цілі</option></select></label>
  </div>
  <label class="fld">Ціль переможця<select class="tin" id="wExt">
@@ -299,8 +294,8 @@ const NE='https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojso
 const URL50=[NE+'ne_50m_admin_0_countries.geojson',NER+'ne_50m_admin_0_countries.geojson',NE+'ne_110m_admin_0_countries.geojson','https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json'];
 const URL10=[NE+'ne_10m_admin_0_countries.geojson',NER+'ne_10m_admin_0_countries.geojson'];
 const CITY_URLS=[NE+'ne_10m_populated_places_simple.geojson',NER+'ne_10m_populated_places_simple.geojson'];
-const D={ms:'street',b:1,bw:1.25,bc:'#e2e8f0',op:.72,l:0,rb:0,hq:0,cl:0,ff:0,fm:'one',fl:1,fw:10,fc:'#9ca3af',spd:1,fr:1,fg:1,ac:'#2dd4bf'};
-let S={c:{},o:{...D},al:[],fl:[],news:[],sel:null},undo=[],redo=[],mode='hand',busy=false,wDis=false,dirty=false,world=null,worldById=new Map(),baseL=null,unread=0,skipAll=false,cities=[];
+const D={ms:'street',b:1,bw:1.25,bc:'#e2e8f0',op:.72,l:0,rb:0,hq:0,cl:0,ff:0,fm:'one',spd:1,fg:1,ac:'#2dd4bf'};
+let S={c:{},o:{...D},al:[],news:[],sel:null},undo=[],redo=[],mode='hand',busy=false,wDis=false,dirty=false,world=null,worldById=new Map(),baseL=null,unread=0,skipAll=false,cities=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
 const svgEl=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
@@ -334,7 +329,7 @@ function applyMapStyle(){
  if(map.hasLayer(googlePlus))map.removeLayer(googlePlus);
  if(ms==='street')googlePlus.addTo(map);
 }
-const grp=L.layerGroup().addTo(map),frg=L.layerGroup().addTo(map),CIT=L.layerGroup().addTo(map);
+const grp=L.layerGroup().addTo(map),CIT=L.layerGroup().addTo(map);
 const svgR=L.svg({padding:.5});svgR.addTo(map);
 const lg=svgEl('g',{}),pdefs=svgEl('defs',{});
 
@@ -373,21 +368,21 @@ const ADV=[
  ({pre,aG,dG,p})=>`${pre}війська ${aG} прорвали оборону і взяли під контроль ${p}% території ${dG}.`,
  ({pre,aG,dG,p})=>`${pre}бої за ключові міста ${dG}: наступ ${aG} триває, під їхнім контролем уже ${p}% країни.`,
  ({pre,aG,dG,p})=>`${pre}за даними штабу ${aG}, вдалося закріпитися на ${p}% земель ${dG}.`,
- ({pre,aG,dG,p})=>`${pre}зведення з фронту: лінія зіткнення зсунулась углиб ${dG}, ${p}% території перейшло під контроль ${aG}.`,
+ ({pre,aG,dG,p})=>`${pre}за даними штабу: війська просунулися вглиб ${dG}, ${p}% території перейшло під контроль ${aG}.`,
  ({pre,aG,dG,p})=>`${pre}${dG} втратили ${p}% території: ${aG} розвивають успіх на кількох напрямках.`,
  ({pre,aG,dG,p})=>`${pre}танкові клини ${aG} обійшли укріплення ${dG}; контрольована зона зросла до ${p}%.`];
 const RET=[
- ({pre,rG,xG})=>`${pre}контрудар: війська ${rG} вибили ${xG} з кількох населених пунктів, фронт відкотився назад.`,
+ ({pre,rG,xG})=>`${pre}контрудар: війська ${rG} вибили ${xG} з кількох населених пунктів, наступ було відбито.`,
  ({pre,rG,xG})=>`${pre}${rG} повідомляють про звільнення частини земель: війська ${xG} змушені відступати.`,
  ({pre,rG,xG})=>`${pre}невдала атака ${xG}: війська ${rG} відкинули ворога і повернули стратегічні висоти.`,
- ({pre,rG,xG})=>`${pre}лінія фронту просіла: ${xG} відходять на попередні позиції після атак ${rG}.`];
+ ({pre,rG,xG})=>`${pre}оборона відступає: ${xG} відходять на попередні позиції після атак ${rG}.`];
 const LOSS=[
  ({pre,aG,dG})=>`${pre}важкі втрати: війська ${aG} захопили чверть території ${dG}. Бої тривають.`,
  ({pre,aG,dG})=>`${pre}перша хвиля наступу ${aG} зайняла чверть земель ${dG}, оборона відходить.`,
  ({pre,aG,dG})=>`${pre}${dG} втрачають чверть країни під ударами ${aG}. Запроваджено надзвичайний стан.`];
 const TURN=[
  ({pre,wG,lG})=>`${pre}переломний момент: війська ${wG} оговтались після поразок і перейшли в контрнаступ проти ${lG}.`,
- ({pre,wG,lG})=>`${pre}${wG} стабілізували фронт і розпочали зустрічний наступ на ${lG}.`,
+ ({pre,wG,lG})=>`${pre}${wG} зміцнили оборону і розпочали зустрічний наступ на ${lG}.`,
  ({pre,wG,lG})=>`${pre}після відступу армія ${wG} отримала підкріплення й атакує війська ${lG}.`];
 const ENDS={
  full:[({pre,wG,lG})=>`${pre}капітуляція: територію ${lG} повністю окуповано військами ${wG}. Війна завершена.`,
@@ -397,7 +392,7 @@ const ENDS={
   ({pre,wG,lG,pc})=>`${pre}${lG} втратили понад ${pc}% земель, бої вщухають: сторони готують переговори.`,
   ({pre,wG,lG})=>`${pre}${wG} закріпилися на більшій частині ${lG} і зупинили наступ.`],
  mid:[({pre,wG,lG})=>`${pre}війська ${wG} закріпилися на прикордонних землях ${lG}. Сторони домовляються про перемир’я.`,
-  ({pre,wG,lG})=>`${pre}лінія фронту стабілізувалась: ${wG} утримують прикордонні райони ${lG}.`,
+  ({pre,wG,lG})=>`${pre}бойові дії сповільнилися: ${wG} утримують прикордонні райони ${lG}.`,
   ({pre,wG,lG})=>`${pre}${wG} досягли мети кампанії проти ${lG} і оголосили про зупинку наступу.`],
  small:[({pre,wG,lG})=>`${pre}локальний прорив: війська ${wG} захопили вузьку смугу території ${lG} і зупинилися.`,
   ({pre,wG,lG})=>`${pre}обмежена операція ${wG} завершилась невеликим просуванням на землях ${lG}.`,
@@ -459,15 +454,15 @@ $('#bNews').addEventListener('click',()=>{unread=0;updBadge();renderNews()});
 $('#nClr').onclick=()=>{S.news=[];renderNews();save()};
 
 // ---------- undo / save ----------
-const cur=()=>({c:copy(S.c),sel:S.sel,al:JSON.parse(JSON.stringify(S.al)),fl:S.fl.slice()});
+const cur=()=>({c:copy(S.c),sel:S.sel,al:JSON.parse(JSON.stringify(S.al))});
 function snap(){undo.push(cur());if(undo.length>30)undo.shift();redo=[]}
 function cleanAl(){S.al=S.al.map(a=>({n:a.n,m:a.m.filter(i=>S.c[i])})).filter(a=>a.m.length>=2)}
-function commit(){cleanAl();S.fl=S.fl.filter(f=>S.c[f.a]&&S.c[f.v]);if(S.sel&&!S.c[S.sel])S.sel=null;dirty=true;updDirty();render();save()}
-function restore(p){S.c=copy(p.c);S.sel=p.sel;S.al=JSON.parse(JSON.stringify(p.al));S.fl=(p.fl||[]).slice();commit()}
+function commit(){cleanAl();if(S.sel&&!S.c[S.sel])S.sel=null;dirty=true;updDirty();render();save()}
+function restore(p){S.c=copy(p.c);S.sel=p.sel;S.al=JSON.parse(JSON.stringify(p.al));commit()}
 $('#bUndo').onclick=()=>{if(busy||!undo.length)return;redo.push(cur());restore(undo.pop())};
 $('#bRedo').onclick=()=>{if(busy||!redo.length)return;undo.push(cur());restore(redo.pop())};
 let st;
-function projectData(){const c=map.getCenter();return{app:'geomap',ver:6,c:S.c,o:S.o,al:S.al,fl:S.fl,news:S.news,sel:S.sel,view:[c.lat,c.lng,map.getZoom()]}}
+function projectData(){const c=map.getCenter();return{app:'geomap',ver:7,c:S.c,o:S.o,al:S.al,news:S.news,sel:S.sel,view:[c.lat,c.lng,map.getZoom()]}}
 function updDirty(){const d=dirty&&Object.keys(S.c).length>0;$('#bFileBtn').classList.toggle('dirty',d)}
 function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(projectData()))}catch(e){toast('Сховище браузера переповнене — скачай карту файлом')}},600)}
 function loadSaved(d){
@@ -478,7 +473,6 @@ function loadSaved(d){
   for(const k in D){if(o[k]!==undefined&&typeof o[k]===typeof D[k])S.o[k]=o[k]}
   S.sel=d.sel&&c[d.sel]?d.sel:null;
   S.al=Array.isArray(d.al)?d.al.filter(a=>a&&Array.isArray(a.m)).map(a=>({n:String(a.n||'Союз'),m:a.m.filter(i=>c[i])})).filter(a=>a.m.length>=2):[];
-  S.fl=Array.isArray(d.fl)?d.fl.filter(x=>x&&x.g&&x.g.geometry&&c[x.a]&&c[x.v]):[];
   S.news=Array.isArray(d.news)?d.news.filter(n=>n&&n.t).slice(0,80):[];
   return d.view}
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){const v=loadSaved(d);if(v)map.setView([v[0],v[1]],v[2],{animate:false})}}catch(e){}
@@ -537,19 +531,6 @@ const stl=c=>({fillColor:c.col,fillOpacity:S.o.op,color:S.o.b?S.o.bc:c.col,weigh
 const mk=(c,cls)=>L.geoJSON(c.f,{renderer:svgR,interactive:false,style:{...stl(c),className:'cty '+cls}}).addTo(grp);
 function allies(id){const o=new Set();S.al.forEach(a=>{if(a.m.includes(id))a.m.forEach(k=>{if(k!==id)o.add(k)})});return o}
 
-// лінії фронту (товщина в км -> пікселі залежно від масштабу)
-let FL=[];
-const mpp=lat=>156543.03*Math.cos(lat*Math.PI/180)/Math.pow(2,map.getZoom());
-const fpx=f=>Math.min(900,Math.max(1.5,S.o.fw*1000/Math.max(.01,mpp(f.lat||45))));
-function renderFronts(){frg.clearLayers();FL=[];if(!S.o.fl)return;
- S.fl.forEach(f=>{const l=L.geoJSON(f.g,{renderer:svgR,interactive:false,style:{fill:false,color:S.o.fc,weight:fpx(f),opacity:.92,lineJoin:'round',lineCap:'round'}}).addTo(frg);FL.push({l,f})})}
-function updFw(){FL.forEach(x=>x.l.setStyle({weight:fpx(x.f),color:S.o.fc}))}
-function sliver(part,rem){try{const bf=turf.buffer(part,.6,{units:'kilometers',steps:3});let s=inter(bf,rem);if(!s||!s.geometry)return null;try{s=turf.simplify(s,{tolerance:.002,highQuality:false})}catch(e){}return clean(s)}catch(e){return null}}
-function cutFronts(fl,piece){if(!piece)return fl;const pb=bboxOf(piece),out=[];
- for(const f of fl){const b=bboxOf(f.g);if(b[0]>pb[2]||b[2]<pb[0]||b[1]>pb[3]||b[3]<pb[1]){out.push(f);continue}
-  try{const d=turf.difference(f.g,piece);if(d)out.push({...f,g:clean(d)})}catch(e){out.push(f)}}
- return out}
-
 // ---------- назви країн: текст іде по кривій всередині форми країни ----------
 const LG=new WeakMap();
 function labelGeom(f){
@@ -592,7 +573,7 @@ function labelGeom(f){
  }catch(e){}
  LG.set(f,res);return res}
 function drawNames(){}
-map.on('zoomend',()=>{drawNames();updFw();applyFlags()});
+map.on('zoomend',()=>{drawNames();applyFlags()});
 
 // підписи міст (без країн і кордонів)
 async function loadCities(){
@@ -610,7 +591,7 @@ function render(){
     if(!o)LY[id]={l:mk(c,'new'),f:c.f};
     else if(o.f!==c.f){const old=o.l;LY[id]={l:mk(c,'upd'),f:c.f};grp.removeLayer(old)}
     else o.l.setStyle(stl(c))}
-  applyFlags();renderFronts();drawNames();
+  applyFlags();drawNames();
   const box=$('#chips');box.innerHTML='';const ids=Object.keys(S.c);let tot=0;
   if(!ids.length)box.innerHTML='<div class="empty">Країн ще немає — знайди країну в пошуку або натисни 📍 і клікни по мапі.</div>';
   ids.forEach(id=>{const c=S.c[id],d=document.createElement('div');d.className='card'+(id===S.sel?' sel':'');d.style.setProperty('--c',c.col);
@@ -644,13 +625,13 @@ function updHint(){
 
 // ---------- налаштування ----------
 const tgl=(el,v)=>{el.classList.toggle('on',!!v);el.setAttribute('aria-checked',!!v)};
-const TGS=[['sB','b'],['sFf','ff'],['sFl','fl'],['sFr','fr'],['sFg','fg']];
+const TGS=[['sB','b'],['sFf','ff'],['sFg','fg']];
 function applyO(){
   const o=S.o;
   o.ms=o.ms==='none'?'none':'street';
   o.l=0;o.rb=0;o.hq=0;o.cl=0;
   TGS.forEach(([i,k])=>tgl($('#'+i),o[k]));
-  $('#sBw').value=o.bw;$('#sBc').value=toHex(o.bc);$('#sOp').value=o.op;$('#sAc').value=toHex(o.ac);$('#sFw').value=o.fw;$('#sFc').value=toHex(o.fc);$('#sFwV').textContent=o.fw+' км';
+  $('#sBw').value=o.bw;$('#sBc').value=toHex(o.bc);$('#sOp').value=o.op;$('#sAc').value=toHex(o.ac);
   document.querySelectorAll('#sSpd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+o.spd));
   document.querySelectorAll('#sMs button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.ms));
   document.querySelectorAll('#sFm button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.fm));
@@ -658,16 +639,14 @@ function applyO(){
   applyMapStyle();
   if(baseL){baseL.setStyle({opacity:o.ms!=='none'?.6:.45});if(o.rb){if(!map.hasLayer(baseL))baseL.addTo(map)}else if(map.hasLayer(baseL))map.removeLayer(baseL)}
   for(const id in LY)if(S.c[id])LY[id].l.setStyle(stl(S.c[id]));
-  applyFlags();renderFronts();drawNames();updCities();
+  applyFlags();drawNames();updCities();
 }
-const setO=(k,v)=>{S.o[k]=v;if(k==='fw'){$('#sFwV').textContent=v+' км';updFw()}else applyO();save()};
+const setO=(k,v)=>{S.o[k]=v;applyO();save()};
 TGS.forEach(([i,k])=>{const el=$('#'+i);if(el)el.onclick=()=>setO(k,S.o[k]?0:1)});
 if($('#sBw'))$('#sBw').oninput=e=>setO('bw',+e.target.value);
 if($('#sBc'))$('#sBc').oninput=e=>setO('bc',e.target.value);
 $('#sOp').oninput=e=>setO('op',+e.target.value);
 $('#sAc').oninput=e=>setO('ac',e.target.value);
-$('#sFw').oninput=e=>setO('fw',+e.target.value);
-$('#sFc').oninput=e=>setO('fc',e.target.value);
 document.querySelectorAll('#sSpd button').forEach(b=>b.onclick=()=>setO('spd',+b.dataset.v));
 document.querySelectorAll('#sMs button').forEach(b=>b.onclick=()=>setO('ms',b.dataset.v));
 document.querySelectorAll('#sFm button').forEach(b=>b.onclick=()=>setO('fm',b.dataset.v));
@@ -840,7 +819,7 @@ function sampleIn(f,N){const b=bboxOf(f),out=[];let tries=0;
     try{if(turf.booleanPointInPolygon([x,y],f))out.push([x,y])}catch(e){}}
   return out}
 
-// ---------- анімація фронту ----------
+// ---------- анімація захоплення території ----------
 let capN=0;
 const setProg=p=>{$('#progB').style.transform='scaleX('+p+')';$('#progP').textContent=Math.round(p*100)+'%'};
 function setBusy(v,label){busy=v;document.body.classList.toggle('busy',v);if(!v)$('#prog').classList.remove('show');else if(label){$('#progN').textContent=label}updHint()}
@@ -850,7 +829,7 @@ function mkFlag(code,col){const g=svgEl('g',{});
   if(code){const im=svgEl('image',{x:0,y:-15,width:18,height:12,preserveAspectRatio:'none'});im.setAttribute('href',flagUrl(code));g.appendChild(im)}
   else g.appendChild(svgEl('rect',{x:0,y:-15,width:18,height:12,fill:col||'#999'}));
   g.appendChild(svgEl('rect',{x:0,y:-15,width:18,height:12,fill:'none',stroke:'rgba(0,0,0,.6)','stroke-width':.8}));return g}
-// items: [{piece,col,dcol,own,fa,fd,aid}] — шматки просуваються одночасно від кордонів власника
+// items: [{piece,col,dcol,own,fa,fd,aid}] — анімоване захоплення територій
 function capture(items,label,minT){return new Promise(res=>{
   if(!S.o.spd||!items.length||skipAll)return res();
   const uid=++capN,svg=svgR._container,LP=c=>map.latLngToLayerPoint([c[1],c[0]]);
@@ -877,7 +856,7 @@ function capture(items,label,minT){return new Promise(res=>{
       const dseg=(x,y)=>{let m=1e18;for(let i=0;i<sg.length;i+=4){const ax=sg[i],ay=sg[i+1],dx=sg[i+2]-ax,dy=sg[i+3]-ay,l=dx*dx+dy*dy;let t=l?((x-ax)*dx+(y-ay)*dy)/l:0;t=t<0?0:t>1?1:t;const ex=ax+t*dx-x,ey=ay+t*dy-y,q=ex*ex+ey*ey;if(q<m)m=q}return Math.sqrt(m)};
       const pad=60,rx=x0-pad,ry=y0-pad,rw=x1-x0+2*pad,rh=y1-y0+2*pad,id=uid+'_'+k;
       const ma={maskUnits:'userSpaceOnUse',x:rx-R,y:ry-R,width:rw+2*R,height:rh+2*R};
-      // рваний край фронту
+      // нерівний край області
       const f=mkEl('filter',{id:'cf'+id,filterUnits:'userSpaceOnUse',x:rx-R,y:ry-R,width:rw+2*R,height:rh+2*R});
       f.append(mkEl('feTurbulence',{type:'fractalNoise',baseFrequency:'.03',numOctaves:2,seed:k+4,result:'n'}),mkEl('feDisplacementMap',{in:'SourceGraphic',in2:'n',scale:16,xChannelSelector:'R',yChannelSelector:'G'}));
       const mask=mkEl('mask',{id:'cm'+id,...ma}),rmask=mkEl('mask',{id:'cr'+id,...ma});
@@ -888,8 +867,6 @@ function capture(items,label,minT){return new Promise(res=>{
       const layer=L.geoJSON(it.piece,{renderer:svgR,interactive:false,style:{fillColor:it.col,fillOpacity:S.o.op,color:S.o.b?S.o.bc:it.col,weight:S.o.b?S.o.bw:0,opacity:S.o.b?.9:0}}).addTo(map);
       const pu=S.o.ff&&it.aid?patFor(it.aid):null;
       layer.eachLayer(p=>{const e=p.getElement();if(e){e.setAttribute('mask','url(#cm'+id+')');if(pu)e.setAttribute('fill',pu)}});tmp.push(layer);
-      if(S.o.fr){const band=L.geoJSON(it.piece,{renderer:svgR,interactive:false,style:{fillColor:'#fff',fillOpacity:.5,stroke:false}}).addTo(map);
-        band.eachLayer(p=>{const e=p.getElement();if(e)e.setAttribute('mask','url(#cr'+id+')')});tmp.push(band)}
       // прапорці-солдати: випадкові точки в шматку з відстанню до власного кордону
       const fl=[];
       if(S.o.fg&&sg.length){sampleIn(it.piece,44).forEach(c=>{const p=LP(c),el0=svgEl('g',{visibility:'hidden'}),ga=mkFlag(it.fa,it.col),gd=mkFlag(it.fd,it.dcol);
@@ -955,8 +932,6 @@ async function applyShape(shape,erase){
     else if(erase){postNews(nsErase(name,fmtArea(areaOf(piece))),'info')}
   }finally{
     snap();S.c=nc;S.sel=sel;
-    S.fl=cutFronts(S.fl,piece);
-    if(!erase)victims.forEach(v=>{if(S.c[v.k]){const g=sliver(v.part,S.c[v.k].f);if(g)S.fl.push({a:id,v:v.k,g,lat:midLat(g)})}});
     setBusy(false);skipAll=false;commit()}
 }
 
@@ -1069,13 +1044,10 @@ $('#wGo').onclick=async()=>{
     for(let i=0;i<=last;i++){
       if(skipAll&&i>0&&i<last)continue;
       const s=ph[i],next=claimsFor(s,orig,memo),items=skipAll?[]:transition(prev,next,orig);
-      if(items.length)await capture(items,(s.att.length?'Фронт · '+N(s.att).join(', '):'Відступ ворога'),2200);
+      if(items.length)await capture(items,(s.att.length?'Наступ · '+N(s.att).join(', '):'Відступ ворога'),2200);
       const nc=copy(S.c);parts.forEach(c=>{const f=landAt(orig,next,c);if(f)nc[c]={...orig[c],f};else delete nc[c]});
       S.c=nc;commit();prev=next;
       if(!skipAll&&S.o.spd)await sleep(400)}
-    // лінії фронту між завойованим і залишком країни
-    S.fl=S.fl.filter(f=>!parts.includes(f.a)&&!parts.includes(f.v));
-    prev.forEach(k=>{if(S.c[k.l]){const g=sliver(k.g,S.c[k.l].f);if(g)S.fl.push({a:k.a,v:k.l,g,lat:midLat(g)})}});
     toast('Війну завершено');
   }catch(err){console.error(err);toast('Під час війни сталася помилка')}
   finally{setBusy(false);skipAll=false;commit()}
