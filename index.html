@@ -7,7 +7,7 @@
 <title>GeoMap — редактор карти світу</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--bg:#0a0d16;--g:rgba(14,18,30,.86);--g2:rgba(255,255,255,.05);--g3:rgba(255,255,255,.1);--line:rgba(148,163,184,.18);--tx:#eef1fa;--mut:#9aa3bd;--ac:#2dd4bf;--danger:#fb7185;--grad:linear-gradient(135deg,var(--ac),#3bФ82f6);--r:16px;--sh:0 12px 34px rgba(0,0,0,.45);--ease:cubic-bezier(.2,.8,.2,1)}
+:root{--bg:#0a0d16;--g:rgba(14,18,30,.86);--g2:rgba(255,255,255,.05);--g3:rgba(255,255,255,.1);--line:rgba(148,163,184,.18);--tx:#eef1fa;--mut:#9aa3bd;--ac:#2dd4bf;--danger:#fb7185;--grad:linear-gradient(135deg,var(--ac),#3b82f6);--r:16px;--sh:0 12px 34px rgba(0,0,0,.45);--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
@@ -294,7 +294,7 @@ const NE='https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojso
 const URL50=[NE+'ne_50m_admin_0_countries.geojson',NER+'ne_50m_admin_0_countries.geojson',NE+'ne_110m_admin_0_countries.geojson','https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json'];
 const URL10=[NE+'ne_10m_admin_0_countries.geojson',NER+'ne_10m_admin_0_countries.geojson'];
 const CITY_URLS=[NE+'ne_10m_populated_places_simple.geojson',NER+'ne_10m_populated_places_simple.geojson'];
-const D={ms:'street',b:1,bw:1.25,bc:'#e2e8f0',op:.72,l:0,rb:0,hq:0,cl:0,ff:0,fm:'one',spd:1,fg:1,ac:'#2dd4bf'};
+const D={ms:'street',b:1,bw:1.25,bc:'#e2e8f0',op:.72,l:0,rb:0,hq:1,cl:0,ff:0,fm:'one',spd:1,fg:1,ac:'#2dd4bf'};
 let S={c:{},o:{...D},al:[],news:[],sel:null},undo=[],redo=[],mode='hand',busy=false,wDis=false,dirty=false,world=null,worldById=new Map(),baseL=null,unread=0,skipAll=false,cities=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
@@ -528,7 +528,7 @@ function applyFlags(){
 // ---------- render ----------
 const LY={};
 const stl=c=>({fillColor:c.col,fillOpacity:S.o.op,color:S.o.b?S.o.bc:c.col,weight:S.o.b?S.o.bw:0,opacity:S.o.b?.9:0});
-const mk=(c,cls)=>L.geoJSON(c.f,{renderer:svgR,interactive:false,style:{...stl(c),className:'cty '+cls}}).addTo(grp);
+const mk=(c,cls)=>L.geoJSON(c.f,{renderer:svgR,interactive:false,smoothFactor:0,style:{...stl(c),className:'cty '+cls}}).addTo(grp);
 function allies(id){const o=new Set();S.al.forEach(a=>{if(a.m.includes(id))a.m.forEach(k=>{if(k!==id)o.add(k)})});return o}
 
 // ---------- назви країн: текст іде по кривій всередині форми країни ----------
@@ -629,7 +629,7 @@ const TGS=[['sB','b'],['sFf','ff'],['sFg','fg']];
 function applyO(){
   const o=S.o;
   o.ms=o.ms==='none'?'none':'street';
-  o.l=0;o.rb=0;o.hq=0;o.cl=0;
+  o.l=0;o.rb=0;o.cl=0;
   TGS.forEach(([i,k])=>tgl($('#'+i),o[k]));
   $('#sBw').value=o.bw;$('#sBc').value=toHex(o.bc);$('#sOp').value=o.op;$('#sAc').value=toHex(o.ac);
   document.querySelectorAll('#sSpd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+o.spd));
@@ -674,7 +674,7 @@ function fixCrimea(){
   const nr=turf.difference(ru,cr);if(nr)ru.geometry=nr.geometry;
   const nu=turf.union(ua,part);if(nu)ua.geometry=nu.geometry}
 async function loadWorld(){
-  const urls=S.o.hq?URL10.concat(URL50):URL50;let w=null;
+  const urls=URL10.concat(URL50);let w=null;
   if(S.o.hq)toast('Завантажую точні кордони (~25 МБ)…');
   for(const u of urls){try{const r=await fetch(u);if(r.ok){w=await r.json();break}}catch(e){}}
   if(!w){if(!world)warn('<b>Не вдалося завантажити кордони країн.</b><br>Перевір інтернет і відкрий файл напряму в браузері.');else toast('Не вдалося завантажити — лишилися попередні кордони');return}
@@ -683,7 +683,7 @@ async function loadWorld(){
   world.features.forEach(f=>{const p=f.properties||{};f._n=nm(f);let id=p.ADM0_A3||f.id||f._n;if(worldById.has(id))id=id+'_'+f._n;f._id=id;f._b=turf.bbox(f);f._fc=flagCode(p);
     f._q=(f._n+' '+(p.NAME_EN||p.NAME||'')).toLowerCase();worldById.set(id,f)});
   if(baseL&&map.hasLayer(baseL))map.removeLayer(baseL);
-  baseL=L.geoJSON(world,{renderer:L.canvas({padding:.25}),interactive:false,smoothFactor:2,style:{fill:false,color:'#94a3b8',weight:.75,opacity:.6}});
+  baseL=L.geoJSON(world,{renderer:L.canvas({padding:.25}),interactive:false,smoothFactor:0,style:{fill:false,color:'#94a3b8',weight:.75,opacity:.6}});
   applyO();render();
   if(S.o.hq)toast('Точні кордони завантажено — вони діють для нових країн');
 }
@@ -864,7 +864,7 @@ function capture(items,label,minT){return new Promise(res=>{
       const rv=mkEl('path',{...sty,stroke:'#fff',filter:`url(#cf${id})`});
       const g=mkEl('g',{filter:`url(#cf${id})`}),ro=mkEl('path',{...sty,stroke:'#fff'}),ri=mkEl('path',{...sty,stroke:'#000'});
       g.append(ro,ri);mask.appendChild(rv);rmask.appendChild(g);defs.append(f,mask,rmask);
-      const layer=L.geoJSON(it.piece,{renderer:svgR,interactive:false,style:{fillColor:it.col,fillOpacity:S.o.op,color:S.o.b?S.o.bc:it.col,weight:S.o.b?S.o.bw:0,opacity:S.o.b?.9:0}}).addTo(map);
+      const layer=L.geoJSON(it.piece,{renderer:svgR,interactive:false,smoothFactor:0,style:{fillColor:it.col,fillOpacity:S.o.op,color:S.o.b?S.o.bc:it.col,weight:S.o.b?S.o.bw:0,opacity:S.o.b?.9:0}}).addTo(map);
       const pu=S.o.ff&&it.aid?patFor(it.aid):null;
       layer.eachLayer(p=>{const e=p.getElement();if(e){e.setAttribute('mask','url(#cm'+id+')');if(pu)e.setAttribute('fill',pu)}});tmp.push(layer);
       // прапорці-солдати: випадкові точки в шматку з відстанню до власного кордону
@@ -996,7 +996,7 @@ function reach(att,l,share,orig,memo){
   const i=Math.min(ds.length-1,Math.max(0,Math.ceil(share*ds.length)-1));return ds[i]*1.02+1}
 function bufOf(a,dist,orig,memo){
   const key='b|'+a+'|'+Math.round(dist);let b=memo.get(key);
-  if(!b){let src=memo.get('s|'+a);if(!src){try{src=turf.simplify(orig[a].f,{tolerance:.05,highQuality:false})}catch(e){src=orig[a].f}memo.set('s|'+a,src)}
+  if(!b){let src=memo.get('s|'+a);if(!src){try{src=turf.simplify(orig[a].f,{tolerance:.005,highQuality:true})}catch(e){src=orig[a].f}memo.set('s|'+a,src)}
     b=turf.buffer(src,Math.max(1,dist),{units:'kilometers',steps:6});memo.set(key,b)}
   return b}
 function claimsFor(sp,orig,memo){
